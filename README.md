@@ -12,11 +12,18 @@ The portable Windows editor is installed under
 `%LOCALAPPDATA%\Programs\Godot\4.8-stable`.
 
 - **WASD**: walk; **mouse**: look.
-- **E**: interact with what you are looking at, or continue/close dialogue.
-- **Escape**: close dialogue, or release the cursor; **left click**: capture it again.
-- The door is the only interaction so far (Phase 1 of
-  `BEDROOM_INTERACTIONS.md`); it stays closed. The PC, posters, window,
-  wardrobe, cards, and marketplace do not interact yet. Music will be added later.
+- **E**: interact with what you are looking at, continue/close dialogue, or go
+  back from a poster or the window.
+- **Wardrobe**: once it is open, look inside and press **E** to hide, or look at
+  a door to close it. While hidden you can look around a little; **E** or
+  **Escape** gets you out.
+- **Escape**: leave a view or the computer, close dialogue, or release the
+  cursor; **left click**: capture it again.
+- All three phases of `BEDROOM_INTERACTIONS.md` are in, without the optional
+  sounds: the door (stays closed), both posters, the window (leaving it fogs the
+  glass briefly), the computer's clickable placeholder, the wardrobe and the
+  boxes, which are all empty. Cards and the marketplace do not interact yet.
+  Music will be added later.
 - The window looks across a public road and parking lot to a retail complex,
   surrounded by forest, bare trees, and a stream. The visual-only
   exterior is assembled by `scripts/exterior.gd` in `scenes/window_view.tscn`;

@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/computer_ui.gd" id="1_ui"]
+
+[sub_resource type="StyleBoxFlat" id="Desktop"]
+content_margin_left = 32.0
+content_margin_top = 28.0
+content_margin_right = 32.0
+content_margin_bottom = 28.0
+bg_color = Color(0.03, 0.14, 0.16, 1)
+
+[node name="ComputerUI" type="CanvasLayer"]
+script = ExtResource("1_ui")
+
+[node name="Desktop" type="PanelContainer" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+theme_override_styles/panel = SubResource("Desktop")
+
+[node name="Lines" type="VBoxContainer" parent="Desktop"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Desktop/Lines"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.95, 0.93, 1)
+theme_override_font_sizes/font_size = 34
+text = "Card - S - Mart Terminal"
+horizontal_alignment = 1
+
+[node name="Apps" type="GridContainer" parent="Desktop/Lines"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 2
+
+[node name="Buy" type="Button" parent="Desktop/Lines/Apps"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 24
+text = "Buy"
+
+[node name="Sell" type="Button" parent="Desktop/Lines/Apps"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 24
+text = "Sell"
+
+[node name="Messages" type="Button" parent="Desktop/Lines/Apps"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 24
+text = "Messages"
+
+[node name="Research" type="Button" parent="Desktop/Lines/Apps"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 24
+text = "Market research"
+
+[node name="Status" type="Label" parent="Desktop/Lines"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.8, 0.8, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
