@@ -1,70 +1,147 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/interaction/computer_ui.gd" id="1_ui"]
-
-[sub_resource type="StyleBoxFlat" id="Desktop"]
-content_margin_left = 32.0
-content_margin_top = 28.0
-content_margin_right = 32.0
-content_margin_bottom = 28.0
-bg_color = Color(0.03, 0.14, 0.16, 1)
+[ext_resource type="Theme" path="res://scenes/holo_desktop_theme.tres" id="2_theme"]
 
 [node name="ComputerUI" type="CanvasLayer"]
 script = ExtResource("1_ui")
 
-[node name="Desktop" type="PanelContainer" parent="."]
-offset_right = 640.0
-offset_bottom = 360.0
-theme_override_styles/panel = SubResource("Desktop")
+[node name="Desktop" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
 
-[node name="Lines" type="VBoxContainer" parent="Desktop"]
-layout_mode = 2
-theme_override_constants/separation = 24
+[node name="Backdrop" type="ColorRect" parent="Desktop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0.02, 0.04, 0.25)
 
-[node name="Title" type="Label" parent="Desktop/Lines"]
+[node name="Frame" type="PanelContainer" parent="Desktop"]
+layout_mode = 0
+offset_right = 1168.0
+offset_bottom = 648.0
+theme_type_variation = &"Frame"
+
+[node name="Workspace" type="PanelContainer" parent="Desktop/Frame"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.95, 0.93, 1)
-theme_override_font_sizes/font_size = 34
+theme_type_variation = &"Workspace"
+
+[node name="Lines" type="VBoxContainer" parent="Desktop/Frame/Workspace"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Desktop/Frame/Workspace/Lines"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Desktop/Frame/Workspace/Lines/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
 text = "Card - S - Mart Terminal"
-horizontal_alignment = 1
 
-[node name="Apps" type="GridContainer" parent="Desktop/Lines"]
+[node name="StandUp" type="Button" parent="Desktop/Frame/Workspace/Lines/Header"]
+layout_mode = 2
+text = "Stand up"
+
+[node name="Divider" type="ColorRect" parent="Desktop/Frame/Workspace/Lines"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.22, 0.72, 0.77, 0.45)
+
+[node name="Home" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Prompt" type="Label" parent="Desktop/Frame/Workspace/Lines/Home"]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Choose an app."
+
+[node name="Apps" type="GridContainer" parent="Desktop/Frame/Workspace/Lines/Home"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 16
 columns = 2
 
-[node name="Buy" type="Button" parent="Desktop/Lines/Apps"]
+[node name="Buy" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"AppButton"
 text = "Buy"
 
-[node name="Sell" type="Button" parent="Desktop/Lines/Apps"]
+[node name="Sell" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"AppButton"
 text = "Sell"
 
-[node name="Messages" type="Button" parent="Desktop/Lines/Apps"]
+[node name="Messages" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"AppButton"
 text = "Messages"
 
-[node name="Research" type="Button" parent="Desktop/Lines/Apps"]
+[node name="Research" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"AppButton"
 text = "Market research"
 
-[node name="Status" type="Label" parent="Desktop/Lines"]
+[node name="App" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines"]
+visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.8, 0.8, 1)
-theme_override_font_sizes/font_size = 18
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Bar" type="HBoxContainer" parent="Desktop/Frame/Workspace/Lines/App"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Back" type="Button" parent="Desktop/Frame/Workspace/Lines/App/Bar"]
+layout_mode = 2
+text = "< Home"
+
+[node name="Heading" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Bar"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+
+[node name="Body" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines/App"]
+layout_mode = 2
+size_flags_vertical = 3
+alignment = 1
+
+[node name="Description" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Body"]
+layout_mode = 2
 horizontal_alignment = 1
+
+[node name="Placeholder" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Body"]
+layout_mode = 2
+theme_type_variation = &"Notice"
+text = "Placeholder - not available yet."
+horizontal_alignment = 1
+
+[node name="Footer" type="Label" parent="Desktop/Frame/Workspace/Lines"]
+layout_mode = 2
+theme_type_variation = &"Muted"
+horizontal_alignment = 2
+
+[node name="Blocker" type="Control" parent="Desktop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

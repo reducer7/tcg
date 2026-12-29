@@ -36,7 +36,8 @@ func _input(event: InputEvent) -> void:
 			end_interaction()
 		get_viewport().set_input_as_handled()
 	elif (event.keycode == KEY_ESCAPE or event.physical_keycode == KEY_ESCAPE) and state != State.WALKING:
-		end_interaction()
+		if _returning or not (_inspected and _inspected.handle_back()):
+			end_interaction()
 		get_viewport().set_input_as_handled()
 
 

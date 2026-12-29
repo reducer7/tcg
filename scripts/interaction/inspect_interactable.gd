@@ -26,6 +26,11 @@ func arrived(_camera: Camera3D) -> void:
 	pass
 
 
+## Lets a view use Escape to step back within itself. Returns true if it did.
+func handle_back() -> bool:
+	return false
+
+
 ## Called as the player backs out. Returns how long the camera should wait
 ## before it starts to return.
 func leaving() -> float:

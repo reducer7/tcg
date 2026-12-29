@@ -19,13 +19,18 @@ The portable Windows editor is installed under
   **Escape** gets you out.
 - **Bed**: look at it and press **E** to hide underneath; **E** or **Escape**
   gets you back out.
+- **Computer**: press **E** to sit down at the desktop. Use the mouse (or Tab,
+  the arrows and Enter) to open an app. **Escape** returns to Home and then
+  stands you up, as does the **Stand up** button.
 - **Escape**: leave a view or the computer, close dialogue, or release the
   cursor; **left click**: capture it again.
 - All three phases of `BEDROOM_INTERACTIONS.md` are in, without the optional
   sounds: the door (stays closed), both posters, the window (leaving it fogs the
-  glass briefly), the computer's clickable placeholder, the wardrobe and the
-  boxes, which are all empty. Cards and the marketplace do not interact yet.
-  Music will be added later.
+  glass briefly), the computer, the wardrobe and the boxes, which are all empty.
+  Cards and the marketplace do not interact yet. Music will be added later.
+- Phase 1 of `COMPUTER_INTERFACE.md` is in: the desktop shell and transition,
+  with placeholder app pages. Its colours and button states are in
+  `scenes/holo_desktop_theme.tres`.
 - The window looks across a public road and parking lot to a retail complex,
   surrounded by forest, bare trees, and a stream. The visual-only
   exterior is assembled by `scripts/exterior.gd` in `scenes/window_view.tscn`;

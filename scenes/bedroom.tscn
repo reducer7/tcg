@@ -1018,13 +1018,14 @@ shape = SubResource("PosterArea")
 [node name="Viewpoint" type="Marker3D" parent="PosterInteraction"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.98)
 
-[node name="ComputerInteraction" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target", "interface", "screen")]
+[node name="ComputerInteraction" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target", "interface", "screen", "hud")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 1.05, 0.23)
 script = ExtResource("30_computer")
 prompt = "Use computer"
 inspection_target = NodePath("Viewpoint")
 interface = NodePath("../ComputerUI")
 screen = NodePath("../MonitorScreen")
+hud = NodePath("../HUD")
 
 [node name="Shape" type="CollisionShape3D" parent="ComputerInteraction"]
 shape = SubResource("MonitorArea")

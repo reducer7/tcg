@@ -109,6 +109,8 @@ func _run() -> void:
 	if not await _check_boxes(player, manager, prompt, dialogue):
 		return
 
+	if not await _check_computer(bedroom, player, manager):
+		return
 	if not await _check_bed(bedroom, player, manager, prompt):
 		return
 
@@ -340,8 +342,6 @@ func _check_views(bedroom: Node3D, player: CharacterBody3D, manager: Interaction
 					if computer.visible != (id == "Computer"):
 						_fail(id + ": wrong computer interface visibility")
 						return false
-					if id == "Computer" and not await _click_first_app(computer):
-						return false
 					_key(KEY_W, true)
 					await _wait_for_fade()
 					_key(KEY_W, false)
@@ -369,23 +369,59 @@ func _check_views(bedroom: Node3D, player: CharacterBody3D, manager: Interaction
 	return true
 
 
-func _click_first_app(computer: ComputerUI) -> bool:
-	var button: Button = computer.get_node("Desktop/Lines/Apps/Buy")
+func _click(control: Control) -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = button.get_global_transform_with_canvas() * (button.size / 2.0)
+	click.position = control.get_global_transform_with_canvas() * (control.size / 2.0)
 	for pressed in [true, false]:
 		click.pressed = pressed
 		root.push_input(click.duplicate(), true)
 		await process_frame
-	if computer.get_node("Desktop/Lines/Status").text != "Buy is not available yet.":
-		_fail("Computer button did not respond to the mouse")
-		return false
+
+
+func _check_computer(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager) -> bool:
+	var computer: ComputerUI = bedroom.get_node("ComputerUI")
+	var camera: Camera3D = player.get_node("Camera3D")
+	var lines := "Desktop/Frame/Workspace/Lines/"
+	var home: Control = computer.get_node(lines + "Home")
+	var heading: Label = computer.get_node(lines + "App/Bar/Heading")
+
+	await _aim(player, Vector3(-0.3, 0.875, 1.1), Vector3(0.45, 1.05, 0.2))
+	var walking_view := camera.global_transform
+	for round in 10:
+		await _tap(KEY_E)
+		await _wait_for_camera()
+		for app: Button in computer.get_node(lines + "Home/Apps").get_children():
+			await _click(app)
+			if home.visible or heading.text != app.text:
+				_fail("Did not open " + app.text)
+				return false
+			if round % 2 == 0:
+				await _tap(KEY_ESCAPE)
+			else:
+				await _click(computer.get_node(lines + "App/Bar/Back"))
+			await process_frame
+			if not home.visible or manager.state != InteractionManager.State.SEATED:
+				_fail("Did not return home from " + app.text)
+				return false
+		# Standing up from inside an app must start at home next time.
+		if round % 2 == 0:
+			await _click(computer.get_node(lines + "Home/Apps/Sell"))
+			await _click(computer.get_node(lines + "Header/StandUp"))
+		else:
+			await _tap(KEY_ESCAPE)
+		await _wait_for_camera()
+		if manager.state != InteractionManager.State.WALKING or computer.visible or not camera.current:
+			_fail("Did not stand up from the computer")
+			return false
+		if not camera.global_transform.is_equal_approx(walking_view) or not bedroom.get_node("HUD").visible:
+			_fail("Walking view was not restored after the computer")
+			return false
 	return true
 
 
 func _wait_for_camera() -> void:
-	for i in 45:
+	for i in 75:
 		await physics_frame
 
 
