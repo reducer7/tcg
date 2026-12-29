@@ -4,6 +4,8 @@ extends CanvasLayer
 const FADE_IN := 0.18
 const FADE_OUT := 0.12
 
+## Black screen behind the prompts, for hiding places to fade through.
+@onready var fade: ColorRect = $Fade
 @onready var _prompt: Control = $Prompt
 @onready var _prompt_text: Label = $Prompt/Text
 @onready var _dialogue: Control = $Dialogue

@@ -109,6 +109,9 @@ func _run() -> void:
 	if not await _check_boxes(player, manager, prompt, dialogue):
 		return
 
+	if not await _check_bed(bedroom, player, manager, prompt):
+		return
+
 	print("Interaction checks passed.")
 	quit(0)
 
@@ -159,18 +162,73 @@ func _check_wardrobe(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 	return await _check_hiding(bedroom, player, manager, prompt)
 
 
+func _check_bed(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
+	var view: Camera3D = bedroom.get_node("CameraController").camera
+	var camera: Camera3D = player.get_node("Camera3D")
+	var under: Marker3D = bedroom.get_node("BedHidingSpot/UnderView")
+	var bed: Node3D = bedroom.get_node("Bed")
+	var fade := manager.ui.fade
+
+	await _aim(player, Vector3(-0.9, 0.875, -1.5), Vector3(-2.2, 0.5, -1.6))
+	if not prompt.visible or prompt.get_node("Text").text != "[E] Hide":
+		_fail("No hide prompt when looking at the bed")
+		return false
+	var walking_view := camera.global_transform
+	await _tap(KEY_E)
+	for i in 150:
+		await physics_frame
+	if manager.state != InteractionManager.State.HIDING or not view.global_transform.is_equal_approx(under.global_transform) or bed.visible:
+		_fail("Did not get under the bed")
+		return false
+
+	await _tap(KEY_E)
+	for i in 150:
+		await physics_frame
+	if manager.state != InteractionManager.State.WALKING or not camera.current or not bed.visible:
+		_fail("E did not get out from under the bed")
+		return false
+	if not camera.global_transform.is_equal_approx(walking_view) or not is_zero_approx(fade.modulate.a):
+		_fail("Walking view was not restored after hiding under the bed")
+		return false
+
+	# Backing out while still dropping to the floor must not strand the view.
+	await _tap(KEY_E)
+	await _tap(KEY_E)
+	for i in 150:
+		await physics_frame
+	if manager.state != InteractionManager.State.WALKING or not bed.visible or not is_zero_approx(fade.modulate.a):
+		_fail("Could not back out of hiding under the bed")
+		return false
+	return true
+
+
 func _check_hiding(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
 	var wardrobe: WardrobeInteractable = bedroom.get_node("WardrobeInteraction")
 	var hinge: Node3D = bedroom.get_node("Wardrobe/HingeNear")
 	var view: Camera3D = bedroom.get_node("CameraController").camera
 	var camera: Camera3D = player.get_node("Camera3D")
 	var marker: Marker3D = bedroom.get_node("HidingSpot/Viewpoint")
-	var slit: Node3D = bedroom.get_node("HidingSpot/Slit")
 	var inside := Vector3(2.73, 1.1, -0.3)
 
 	await _aim(player, Vector3(0.9, 0.875, -0.3), inside)
 	await _tap(KEY_E)
 	await _wait_for_camera()
+
+	# Close enough that the doors swing through where the player stands.
+	await _aim(player, Vector3(2.2, 0.875, -0.3), inside)
+	await _tap(KEY_E)
+	await _wait_for_camera()
+	if manager.state != InteractionManager.State.HIDING:
+		_fail("Could not hide from close to the wardrobe")
+		return false
+	await _tap(KEY_E)
+	for i in 100:
+		await physics_frame
+	if not player.position.is_equal_approx(Vector3(2.2, 0.875, -0.3)):
+		_fail("The doors moved the player: %s" % player.position)
+		return false
+
+	await _aim(player, Vector3(0.9, 0.875, -0.3), inside)
 	if prompt.get_node("Text").text != "[E] Hide":
 		_fail("No hide prompt when looking into the open wardrobe")
 		return false
@@ -182,8 +240,8 @@ func _check_hiding(bedroom: Node3D, player: CharacterBody3D, manager: Interactio
 	if manager.state != InteractionManager.State.HIDING or not view.global_transform.is_equal_approx(marker.global_transform):
 		_fail("Did not get into the wardrobe")
 		return false
-	if not slit.visible or not is_equal_approx(hinge.rotation.y, WardrobeInteractable.AJAR_ANGLE):
-		_fail("Doors did not close to a slit")
+	if not is_equal_approx(hinge.rotation.y, WardrobeInteractable.AJAR_ANGLE) or not is_zero_approx(bedroom.get_node("Wardrobe/HingeFar").rotation.y):
+		_fail("One door was not left ajar")
 		return false
 	var mouse := InputEventMouseMotion.new()
 	mouse.relative = Vector2(-5000, -5000)
@@ -199,7 +257,7 @@ func _check_hiding(bedroom: Node3D, player: CharacterBody3D, manager: Interactio
 	await _tap(KEY_E)
 	for i in 100:
 		await physics_frame
-	if manager.state != InteractionManager.State.WALKING or not camera.current or slit.visible:
+	if manager.state != InteractionManager.State.WALKING or not camera.current:
 		_fail("E did not get out of the wardrobe")
 		return false
 	if not wardrobe.is_open or not is_equal_approx(hinge.rotation.y, WardrobeInteractable.OPEN_ANGLE):

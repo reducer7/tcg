@@ -17,6 +17,8 @@ The portable Windows editor is installed under
 - **Wardrobe**: once it is open, look inside and press **E** to hide, or look at
   a door to close it. While hidden you can look around a little; **E** or
   **Escape** gets you out.
+- **Bed**: look at it and press **E** to hide underneath; **E** or **Escape**
+  gets you back out.
 - **Escape**: leave a view or the computer, close dialogue, or release the
   cursor; **left click**: capture it again.
 - All three phases of `BEDROOM_INTERACTIONS.md` are in, without the optional

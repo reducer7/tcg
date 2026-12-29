@@ -3,8 +3,8 @@ extends Interactable
 ## Swings the two wardrobe doors. Looking into the open wardrobe offers to hide.
 
 const OPEN_ANGLE := deg_to_rad(100.0)
-## Leaves a slit between the doors while hiding.
-const AJAR_ANGLE := deg_to_rad(5.0)
+## How far one door is left open while hiding.
+const AJAR_ANGLE := deg_to_rad(20.0)
 ## Door width plus the player's radius.
 const SWING_CLEARANCE := 1.11
 const DURATION := 0.7
@@ -34,7 +34,7 @@ func get_interaction_prompt() -> String:
 func interact(manager: InteractionManager) -> void:
 	if not is_open:
 		toggle(manager)
-	elif _has_room(manager):
+	else:
 		manager.inspect(hiding_spot)
 
 
@@ -45,14 +45,14 @@ func toggle(manager: InteractionManager) -> void:
 
 
 ## Returns how long the doors will take to get there.
-func swing(angle: float) -> float:
+func swing(right_angle: float, left_angle := right_angle) -> float:
 	if _tween:
 		_tween.kill()
-	if is_equal_approx(right_hinge.rotation.y, angle):
+	if is_equal_approx(right_hinge.rotation.y, right_angle) and is_equal_approx(left_hinge.rotation.y, -left_angle):
 		return 0.0
 	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(left_hinge, "rotation:y", -angle, DURATION)
-	_tween.tween_property(right_hinge, "rotation:y", angle, DURATION)
+	_tween.tween_property(left_hinge, "rotation:y", -left_angle, DURATION)
+	_tween.tween_property(right_hinge, "rotation:y", right_angle, DURATION)
 	return DURATION
 
 

@@ -8,6 +8,8 @@ extends Node
 
 var camera := Camera3D.new()
 var _tween: Tween
+var _from: Transform3D
+var _from_fov: float
 
 
 func _ready() -> void:
@@ -33,13 +35,15 @@ func release(delay := 0.0) -> Tween:
 func _move(target: Transform3D, fov: float, delay := 0.0) -> Tween:
 	if _tween:
 		_tween.kill()
-	var from := camera.global_transform
-	var from_fov := camera.fov
 	_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if delay > 0.0:
 		_tween.tween_interval(delay)
+	# Read the start late: a hiding place may move the camera during the delay.
+	_tween.tween_callback(func() -> void:
+		_from = camera.global_transform
+		_from_fov = camera.fov)
 	_tween.tween_method(func(weight: float) -> void:
-		camera.global_transform = from.interpolate_with(target, weight)
-		camera.fov = lerpf(from_fov, fov, weight),
+		camera.global_transform = _from.interpolate_with(target, weight)
+		camera.fov = lerpf(_from_fov, fov, weight),
 		0.0, 1.0, duration)
 	return _tween

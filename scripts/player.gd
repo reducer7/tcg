@@ -25,12 +25,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Stay put, so nothing moving nearby (the wardrobe doors) can shove the player.
+	if not controls_enabled:
+		velocity = Vector3.ZERO
+		return
 	var input := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
 	).normalized()
-	if not controls_enabled:
-		input = Vector2.ZERO
 	var direction := global_basis * Vector3(input.x, 0.0, input.y)
 	velocity.x = direction.x * WALK_SPEED
 	velocity.z = direction.z * WALK_SPEED
