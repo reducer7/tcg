@@ -98,7 +98,107 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="Sleeve"]
+bg_color = Color(0.02, 0.015, 0.04, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.89, 0.78, 0.14)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="SleeveLit"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.86, 0.9, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="SeriesTab"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+bg_color = Color(0.11, 0.045, 0.16, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.22, 0.85, 0.5)
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="SeriesTabOpen"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+bg_color = Color(0.17, 0.06, 0.24, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.86, 0.9, 0.9)
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="CardTab"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.11, 0.045, 0.16, 1)
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.22, 0.85, 0.5)
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="CardTabOpen"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.17, 0.06, 0.24, 1)
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.86, 0.9, 0.9)
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+
 [resource]
+CardTab/base_type = &"Button"
+CardTab/styles/hover = SubResource("CardTab")
+CardTab/styles/normal = SubResource("CardTab")
+CardTab/styles/pressed = SubResource("CardTab")
+CardTabOpen/base_type = &"Button"
+CardTabOpen/styles/hover = SubResource("CardTabOpen")
+CardTabOpen/styles/normal = SubResource("CardTabOpen")
+CardTabOpen/styles/pressed = SubResource("CardTabOpen")
+SeriesTab/base_type = &"Button"
+SeriesTab/styles/hover = SubResource("SeriesTab")
+SeriesTab/styles/normal = SubResource("SeriesTab")
+SeriesTab/styles/pressed = SubResource("SeriesTab")
+SeriesTabOpen/base_type = &"Button"
+SeriesTabOpen/styles/hover = SubResource("SeriesTabOpen")
+SeriesTabOpen/styles/normal = SubResource("SeriesTabOpen")
+SeriesTabOpen/styles/pressed = SubResource("SeriesTabOpen")
 Button/colors/font_color = Color(1, 0.89, 0.78, 1)
 Button/colors/font_disabled_color = Color(0.55, 0.55, 0.52, 1)
 Button/colors/font_focus_color = Color(1, 0.93, 0.85, 1)
@@ -124,5 +224,11 @@ Muted/font_sizes/font_size = 16
 Notice/base_type = &"Label"
 Notice/colors/font_color = Color(0.93, 0.68, 0.36, 1)
 Notice/font_sizes/font_size = 18
+Sleeve/base_type = &"Button"
+Sleeve/styles/disabled = SubResource("Sleeve")
+Sleeve/styles/focus = SubResource("SleeveLit")
+Sleeve/styles/hover = SubResource("Sleeve")
+Sleeve/styles/normal = SubResource("Sleeve")
+Sleeve/styles/pressed = SubResource("Sleeve")
 Workspace/base_type = &"PanelContainer"
 Workspace/styles/panel = SubResource("Workspace")

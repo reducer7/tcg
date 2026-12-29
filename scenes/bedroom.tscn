@@ -37,6 +37,43 @@
 [ext_resource type="Script" path="res://scripts/interaction/wardrobe_hide_interactable.gd" id="36_hide"]
 [ext_resource type="Script" path="res://scripts/interaction/bed_hide_interactable.gd" id="38_bedhide"]
 [ext_resource type="Script" path="res://scripts/interaction/wardrobe_door_interactable.gd" id="37_wdoor"]
+[ext_resource type="PackedScene" path="res://scenes/card_viewer.tscn" id="39_viewer"]
+[ext_resource type="Script" path="res://scripts/cards/binder_interactable.gd" id="40_cards"]
+[ext_resource type="PackedScene" path="res://scenes/card_binder.tscn" id="41_binder"]
+[ext_resource type="Script" path="res://scripts/cards/card_data.gd" id="43_carddata"]
+[ext_resource type="Script" path="res://scripts/cards/card_pickup.gd" id="44_pickup"]
+[ext_resource type="Texture2D" path="res://assets/cards/funinture_packs/chair and empty boxes.png" id="45_sheet"]
+[ext_resource type="Texture2D" path="res://assets/cards/polkaman/blaze_rexy.png" id="46_rexy"]
+[ext_resource type="Script" path="res://scripts/cash_label.gd" id="47_cash"]
+[ext_resource type="Shader" path="res://shaders/float_text.gdshader" id="48_float"]
+
+[sub_resource type="ShaderMaterial" id="CashFloat"]
+shader = ExtResource("48_float")
+
+[sub_resource type="Resource" id="ChairCard"]
+script = ExtResource("43_carddata")
+art = ExtResource("45_sheet")
+series = "Furniture"
+card_name = "Chair"
+region = Rect2(11, 264, 494, 902)
+
+[sub_resource type="Resource" id="BoxesCard"]
+script = ExtResource("43_carddata")
+art = ExtResource("45_sheet")
+series = "Furniture"
+card_name = "Empty Boxes"
+region = Rect2(525, 264, 492, 903)
+
+[sub_resource type="Resource" id="RexyCard"]
+script = ExtResource("43_carddata")
+art = ExtResource("46_rexy")
+finish = 2
+series = "Polkaman"
+card_name = "Blaze Rexy"
+region = Rect2(15, 16, 996, 1490)
+
+[sub_resource type="BoxShape3D" id="BooksArea"]
+size = Vector3(0.42, 0.28, 0.22)
 
 [sub_resource type="BoxShape3D" id="BedArea"]
 size = Vector3(1.04, 0.76, 2.04)
@@ -968,18 +1005,84 @@ material_override = SubResource("CatPoster")
 [node name="Controls" type="Label" parent="HUD" unique_id=1606695425]
 offset_left = 20.0
 offset_top = 18.0
-offset_right = 600.0
+offset_right = 780.0
 offset_bottom = 48.0
 theme_override_colors/font_color = Color(1, 0.87, 0.79, 0.85)
 theme_override_colors/font_shadow_color = Color(0.06, 0.02, 0.09, 1)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 16
-text = "WASD  walk    |    Mouse  look    |    E  interact    |    Esc  release cursor    |    Click  recapture"
+text = "WASD  walk    |    Mouse  look    |    E / Click  interact    |    Esc  release cursor    |    Click  recapture"
+
+[node name="Cash" type="Label" parent="HUD"]
+material = SubResource("CashFloat")
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -120.0
+offset_top = 14.0
+offset_right = -20.0
+offset_bottom = 54.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(1, 0.89, 0.78, 1)
+theme_override_colors/font_shadow_color = Color(0.06, 0.02, 0.09, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 30
+text = "$37"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("47_cash")
 
 [node name="InteractionUI" parent="." instance=ExtResource("27_ui")]
 
-[node name="ComputerUI" parent="." instance=ExtResource("32_computer_ui")]
+[node name="ComputerUI" parent="." node_paths=PackedStringArray("wallet") instance=ExtResource("32_computer_ui")]
+wallet = NodePath("../HUD/Cash")
+
+[node name="CardViewer" parent="." instance=ExtResource("39_viewer")]
+
+[node name="CardBinder" parent="." node_paths=PackedStringArray("viewer") instance=ExtResource("41_binder")]
+viewer = NodePath("../CardViewer")
+
+[node name="BinderInteraction" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target", "binder", "books", "hud")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.89, 0.35)
+script = ExtResource("40_cards")
+prompt = "Open binder"
+inspection_target = NodePath("Viewpoint")
+binder = NodePath("../CardBinder")
+books = NodePath("../Books")
+hud = NodePath("../HUD")
+
+[node name="Shape" type="CollisionShape3D" parent="BinderInteraction"]
+shape = SubResource("BooksArea")
+
+[node name="Viewpoint" type="Marker3D" parent="BinderInteraction"]
+transform = Transform3D(1, 0, 0, 0, 0.786, 0.618, 0, -0.618, 0.786, 0.15, 0.41, 0.7)
+
+[node name="CardPickups" type="Node3D" parent="."]
+
+[node name="BoxesCard" type="Area3D" parent="CardPickups" node_paths=PackedStringArray("binder", "hud")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.92, 0.286, -2.44)
+visible = false
+script = ExtResource("44_pickup")
+collision_layer = 0
+card = SubResource("BoxesCard")
+binder = NodePath("../../CardBinder")
+hud = NodePath("../../HUD")
+
+[node name="SideTableCard" type="Area3D" parent="CardPickups" node_paths=PackedStringArray("binder", "hud")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -1.4, 0.56, -2.31)
+script = ExtResource("44_pickup")
+card = SubResource("RexyCard")
+binder = NodePath("../../CardBinder")
+hud = NodePath("../../HUD")
+
+[node name="DeskCard" type="Area3D" parent="CardPickups" node_paths=PackedStringArray("binder", "hud")]
+transform = Transform3D(0.94, 0.342, 0, 0, 0, 1, 0.342, -0.94, 0, -0.22, 0.754, 0.59)
+script = ExtResource("44_pickup")
+card = SubResource("ChairCard")
+binder = NodePath("../../CardBinder")
+hud = NodePath("../../HUD")
 
 [node name="CameraController" type="Node" parent="." node_paths=PackedStringArray("player_camera")]
 script = ExtResource("31_camera")
@@ -1166,10 +1269,11 @@ prompt = "Check boxes"
 [node name="Shape" type="CollisionShape3D" parent="WindowBoxesInteraction"]
 shape = SubResource("BoxStackArea")
 
-[node name="SmallBoxInteraction" type="Area3D" parent="."]
+[node name="SmallBoxInteraction" type="Area3D" parent="." node_paths=PackedStringArray("hidden_card")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.92, 0.14, -2.5)
 script = ExtResource("28_dialogue")
 lines = PackedStringArray("Empty. Not even packing paper.")
+hidden_card = NodePath("../CardPickups/BoxesCard")
 prompt = "Check boxes"
 
 [node name="Shape" type="CollisionShape3D" parent="SmallBoxInteraction"]

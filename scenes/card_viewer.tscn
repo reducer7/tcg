@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/card_viewer.gd" id="1_viewer"]
+[ext_resource type="Shader" path="res://shaders/card.gdshader" id="2_card"]
+[ext_resource type="Shader" path="res://shaders/card_rays.gdshader" id="3_rays"]
+[ext_resource type="Theme" path="res://scenes/holo_desktop_theme.tres" id="4_theme"]
+
+[sub_resource type="ShaderMaterial" id="Card"]
+shader = ExtResource("2_card")
+
+[sub_resource type="ShaderMaterial" id="Rays"]
+shader = ExtResource("3_rays")
+
+[sub_resource type="Gradient" id="Fade"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.7, 1, 1, 1, 0)
+
+[sub_resource type="Gradient" id="Hues"]
+offsets = PackedFloat32Array(0, 0.45, 0.85, 1)
+colors = PackedColorArray(0.3, 0.86, 0.9, 1, 0.78, 0.35, 0.95, 1, 0.95, 0.45, 0.75, 1, 1, 0.78, 0.45, 1)
+
+[node name="CardViewer" type="CanvasLayer"]
+layer = 3
+script = ExtResource("1_viewer")
+
+[node name="Root" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("4_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.015, 0.005, 0.035, 0.8)
+
+[node name="Rays" type="ColorRect" parent="Root"]
+material = SubResource("Rays")
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Motes" type="CPUParticles2D" parent="Root"]
+amount = 45
+lifetime = 4.0
+preprocess = 2.0
+emission_shape = 3
+emission_rect_extents = Vector2(330, 310)
+direction = Vector2(0, -1)
+spread = 30.0
+gravity = Vector2(0, -6)
+initial_velocity_min = 5.0
+initial_velocity_max = 18.0
+scale_amount_min = 1.5
+scale_amount_max = 4.0
+color_ramp = SubResource("Fade")
+color_initial_ramp = SubResource("Hues")
+
+[node name="Card" type="ColorRect" parent="Root"]
+material = SubResource("Card")
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Burst" type="CPUParticles2D" parent="Root"]
+emitting = false
+amount = 110
+lifetime = 1.1
+one_shot = true
+explosiveness = 0.95
+emission_shape = 3
+emission_rect_extents = Vector2(185, 280)
+spread = 180.0
+gravity = Vector2(0, 60)
+initial_velocity_min = 60.0
+initial_velocity_max = 340.0
+damping_min = 120.0
+damping_max = 240.0
+scale_amount_min = 2.0
+scale_amount_max = 6.0
+color_ramp = SubResource("Fade")
+color_initial_ramp = SubResource("Hues")
+
+[node name="Labels" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Finish" type="Label" parent="Root/Labels"]
+layout_mode = 1
+offset_left = 36.0
+offset_top = 24.0
+offset_right = 700.0
+offset_bottom = 68.0
+theme_type_variation = &"Heading"
+
+[node name="Hint" type="Label" parent="Root/Labels"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"Muted"
+text = "Click the card to flip it    |    Click away, [E] or [Esc] to put it back"
+horizontal_alignment = 1

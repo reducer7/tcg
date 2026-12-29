@@ -113,9 +113,200 @@ func _run() -> void:
 		return
 	if not await _check_bed(bedroom, player, manager, prompt):
 		return
+	if not await _check_cards(bedroom, player, manager, prompt):
+		return
+	if not await _check_pickups(bedroom, player, manager, prompt):
+		return
 
 	print("Interaction checks passed.")
 	quit(0)
+
+
+func _check_cards(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
+	var binder: CardBinder = bedroom.get_node("CardBinder")
+	var viewer: CardViewer = bedroom.get_node("CardViewer")
+	var hud: CanvasLayer = bedroom.get_node("HUD")
+	var camera: Camera3D = player.get_node("Camera3D")
+	await _aim(player, Vector3(-0.6, 0.875, 1.2), Vector3(-0.2, 0.89, 0.35))
+	if not prompt.visible or prompt.get_node("Text").text != "[E] Open binder":
+		_fail("No prompt when looking at the books")
+		return false
+
+	for exit_key in [KEY_E, KEY_ESCAPE]:
+		await _tap(exit_key if exit_key == KEY_E else KEY_E)
+		await _wait_for_camera()
+		if manager.state != InteractionManager.State.BROWSING or not binder.visible or camera.current or hud.visible:
+			_fail("Did not sit down with the binder")
+			return false
+
+		# Each way of putting a card back must leave the binder open.
+		for put_back in ["click away", KEY_E, KEY_ESCAPE]:
+			await _click(binder.get_pocket(3))
+			await _wait_for_camera()
+			if not viewer.is_presented():
+				_fail("Card was not taken out of the binder")
+				return false
+			var card := viewer.get_card_rect()
+			await _click_at(card.get_center())
+			if not viewer.flipped:
+				_fail("Clicking the card did not flip it")
+				return false
+			if put_back is String:
+				await _click_at(Vector2(card.position.x / 2.0, card.get_center().y))
+			else:
+				await _tap(put_back)
+			await _wait_for_camera()
+			if viewer.visible or not binder.visible or manager.state != InteractionManager.State.BROWSING:
+				_fail("Card was not put back with " + str(put_back))
+				return false
+
+		await _tap(exit_key)
+		await _wait_for_camera()
+		if manager.state != InteractionManager.State.WALKING or binder.visible or not hud.visible or not camera.current:
+			_fail("Did not stand up from the binder")
+			return false
+
+	# Pages turn with the arrows, keys and wheel, and stop at either end.
+	await _tap(KEY_E)
+	await _wait_for_camera()
+	var turns := [
+		[binder.get_node("Root/Next"), 1], [binder.get_node("Root/Previous"), 0],
+		[KEY_D, 1], [KEY_D, 1], [KEY_A, 0], [KEY_A, 0],
+		[MOUSE_BUTTON_WHEEL_DOWN, 1], [MOUSE_BUTTON_WHEEL_UP, 0],
+	]
+	for turn in turns:
+		if turn[0] is Button:
+			await _click(turn[0])
+		elif turn[0] == KEY_A or turn[0] == KEY_D:
+			await _tap(turn[0])
+		else:
+			var wheel := InputEventMouseButton.new()
+			wheel.button_index = turn[0]
+			wheel.pressed = true
+			root.push_input(wheel, true)
+		await _wait_for_camera()
+		var finish := binder.cards[turn[1] * CardBinder.POCKETS_PER_SPREAD].get_finish_name()
+		var caption: Label = binder.get_pocket(0).get_parent().get_child(1)
+		if binder.spread != turn[1] or binder.is_turning() or caption.text != finish:
+			_fail("Wrong spread after " + str(turn[0]))
+			return false
+	await _tap(KEY_ESCAPE)
+	await _wait_for_camera()
+	return true
+
+
+func _check_pickups(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
+	var binder: CardBinder = bedroom.get_node("CardBinder")
+	var viewer: CardViewer = bedroom.get_node("CardViewer")
+	# Card node, where to stand, what to look at, the prompt, and how to dismiss it.
+	# The boxes card is out of sight until the small box is searched.
+	var pickups := [
+		["BoxesCard", Vector3(1.5, 0.875, -1.5), Vector3(1.92, 0.2, -2.5), "[E] Check boxes", KEY_E],
+		["SideTableCard", Vector3(-1.2, 0.875, -1.35), null, "[E] Pick up card", KEY_ESCAPE],
+		["DeskCard", Vector3(0.0, 0.875, 1.45), null, "[E] Pick up card", "click away"],
+	]
+	for entry in pickups:
+		var pickup: CardPickup = bedroom.get_node("CardPickups/" + entry[0])
+		var card := pickup.card
+		var count := binder.cards.size()
+		var lies_in_view: bool = entry[2] == null
+		if pickup.visible != lies_in_view or pickup.is_highlighted():
+			_fail(entry[0] + " was shown or lit before being aimed at")
+			return false
+		await _aim(player, entry[1], pickup.global_position if lies_in_view else entry[2])
+		if not prompt.visible or prompt.get_node("Text").text != entry[3]:
+			_fail("Wrong prompt for " + entry[0])
+			return false
+		if pickup.is_highlighted() != lies_in_view:
+			_fail("Wrong highlight for " + entry[0])
+			return false
+		if lies_in_view:
+			await _aim(player, entry[1], entry[1] + Vector3(0.0, 1.0, -1.0))
+			if pickup.is_highlighted():
+				_fail(entry[0] + " stayed lit after looking away")
+				return false
+			await _aim(player, entry[1], pickup.global_position)
+		await _tap(KEY_E)
+		await _wait_for_camera()
+		if manager.state != InteractionManager.State.BROWSING or not viewer.is_presented():
+			_fail("Did not pick up " + entry[0])
+			return false
+		if entry[4] is String:
+			var rect := viewer.get_card_rect()
+			await _click_at(Vector2(rect.position.x / 2.0, rect.get_center().y))
+		else:
+			await _tap(entry[4])
+		await _wait_for_camera()
+		if manager.state != InteractionManager.State.WALKING or viewer.visible or is_instance_valid(pickup):
+			_fail("Did not put away " + entry[0])
+			return false
+		if binder.cards.size() != count + 1 or binder.cards[count] != card:
+			_fail(entry[0] + " was not added to the binder")
+			return false
+
+	# A searched box is just a box again.
+	await _aim(player, Vector3(1.5, 0.875, -1.5), Vector3(1.92, 0.2, -2.5))
+	await _tap(KEY_E)
+	var words: Label = bedroom.get_node("InteractionUI/Dialogue/Lines/Text")
+	if manager.state != InteractionManager.State.DIALOGUE or words.text != "Empty. Not even packing paper.":
+		_fail("The searched box did not read as empty")
+		return false
+	await _tap(KEY_E)
+
+	return await _check_tabs(bedroom, player, manager)
+
+
+## Run after the pickups, so there are three series to file.
+func _check_tabs(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager) -> bool:
+	var binder: CardBinder = bedroom.get_node("CardBinder")
+	var series := binder.get_node("%SeriesTabs")
+	var cards := binder.get_node("%CardTabs")
+	var names := func(tabs: Node) -> Array:
+		return tabs.get_children().map(func(tab: Button) -> String: return tab.text)
+	await _aim(player, Vector3(-0.6, 0.875, 1.2), Vector3(-0.2, 0.89, 0.35))
+	await _tap(KEY_E)
+	await _wait_for_camera()
+	if names.call(series) != ["Void", "Furniture", "Polkaman"] or names.call(cards) != ["Drake+", "Drake-"]:
+		_fail("Wrong tabs: %s %s" % [names.call(series), names.call(cards)])
+		return false
+
+	await _click(series.get_child(2))
+	await _wait_for_camera()
+	# Only the holo Rexy has been seen, and it keeps its own pocket.
+	var filled := range(CardBinder.POCKETS_PER_SPREAD).filter(
+			func(i: int) -> bool: return not binder.get_pocket(i).disabled)
+	if names.call(cards) != ["Blaze Rexy+"] or filled != [int(CardData.Finish.HOLO)]:
+		_fail("Wrong Polkaman spread: %s %s" % [names.call(cards), filled])
+		return false
+
+	await _click(series.get_child(1))
+	await _wait_for_camera()
+	await _click(cards.get_child(1))
+	await _wait_for_camera()
+	await _click(binder.get_pocket(0))
+	await _wait_for_camera()
+	var title: Label = bedroom.get_node("CardViewer/Root/Labels/Finish")
+	if names.call(cards) != ["Empty Boxes+", "Chair+"] or title.text != "Chair":
+		_fail("Card tab did not open the chair: %s %s" % [names.call(cards), title.text])
+		return false
+	await _tap(KEY_E)
+	await _wait_for_camera()
+	await _tap(KEY_E)
+	await _wait_for_camera()
+	if manager.state != InteractionManager.State.WALKING:
+		_fail("Did not stand up after using the tabs")
+		return false
+	return true
+
+
+func _click_at(position: Vector2) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = position
+	for pressed in [true, false]:
+		click.pressed = pressed
+		root.push_input(click.duplicate(), true)
+		await process_frame
 
 
 func _check_wardrobe(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
@@ -275,7 +466,6 @@ func _check_boxes(player: CharacterBody3D, manager: InteractionManager, prompt: 
 	# Standing position, point looked at, expected words.
 	var cases := [
 		[Vector3(1.9, 0.875, -1.4), Vector3(2.46, 0.5, -2.47), "Empty."],
-		[Vector3(1.5, 0.875, -1.5), Vector3(1.92, 0.2, -2.5), "Empty. Not even packing paper."],
 		[Vector3(-1.5, 0.875, 2.0), Vector3(-2.42, 0.3, 2.38), "An empty carton."],
 		[Vector3(-1.6, 0.875, 1.3), Vector3(-2.48, 0.4, 1.8), "Empty boxes. I should really flatten these."],
 		[Vector3(-1.4, 0.875, -0.6), Vector3(-2.62, 1.62, -1.61), "Little boxes. All empty."],
@@ -289,9 +479,15 @@ func _check_boxes(player: CharacterBody3D, manager: InteractionManager, prompt: 
 		if dialogue.get_node("Lines/Text").text != case[2] or manager.state != InteractionManager.State.DIALOGUE:
 			_fail("Wrong box description, expected: " + case[2])
 			return false
-		await _tap(KEY_E)
+		if manager.ui.crosshair.visible:
+			_fail("Crosshair stayed up during dialogue")
+			return false
+		await _click_at(root.get_visible_rect().size / 2.0)
 		if manager.state != InteractionManager.State.WALKING or not player.controls_enabled:
-			_fail("Controls did not return after checking boxes")
+			_fail("A click did not close the box description")
+			return false
+		if not manager.ui.crosshair.visible:
+			_fail("Crosshair did not return after dialogue")
 			return false
 	return true
 

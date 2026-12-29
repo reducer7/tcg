@@ -1,0 +1,324 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/card_binder.gd" id="1_binder"]
+[ext_resource type="Script" path="res://scripts/cards/card_data.gd" id="2_data"]
+[ext_resource type="Texture2D" path="res://assets/cards/void_packs/sample_1.png" id="3_voiddrake"]
+[ext_resource type="Theme" path="res://scenes/holo_desktop_theme.tres" id="4_theme"]
+
+[sub_resource type="Resource" id="Standard"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+
+[sub_resource type="Resource" id="Foil"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 1
+
+[sub_resource type="Resource" id="Holo"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 2
+
+[sub_resource type="Resource" id="ReverseHolo"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 3
+
+[sub_resource type="Resource" id="Cosmos"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 4
+
+[sub_resource type="Resource" id="CrackedIce"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 5
+
+[sub_resource type="Resource" id="Rainbow"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 6
+
+[sub_resource type="Resource" id="Gold"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 7
+
+[sub_resource type="Resource" id="BlackAndWhite"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 8
+
+[sub_resource type="Resource" id="Misprint"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 9
+
+[sub_resource type="Resource" id="Cursed"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 10
+
+[sub_resource type="Resource" id="MascaraRain"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 11
+
+[sub_resource type="Resource" id="BlackMould"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 12
+
+[sub_resource type="Resource" id="DotMatrix"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 13
+
+[sub_resource type="Resource" id="DoubleCursed"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 14
+
+[sub_resource type="Resource" id="DeepBlack"]
+script = ExtResource("2_data")
+series = "Void"
+card_name = "Drake"
+art = ExtResource("3_voiddrake")
+finish = 15
+
+[sub_resource type="StyleBoxFlat" id="Cover"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.17, 0.06, 0.24, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.22, 0.85, 0.8)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="Page"]
+content_margin_left = 20.0
+content_margin_top = 18.0
+content_margin_right = 20.0
+content_margin_bottom = 10.0
+bg_color = Color(0.075, 0.05, 0.11, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="Ring"]
+bg_color = Color(0.62, 0.66, 0.74, 1)
+border_width_bottom = 3
+border_color = Color(0.3, 0.3, 0.4, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="CardBinder" type="CanvasLayer" node_paths=PackedStringArray("viewer")]
+layer = 2
+script = ExtResource("1_binder")
+cards = Array[ExtResource("2_data")]([SubResource("Standard"), SubResource("Foil"), SubResource("Holo"), SubResource("ReverseHolo"), SubResource("Cosmos"), SubResource("CrackedIce"), SubResource("Rainbow"), SubResource("Gold"), SubResource("BlackAndWhite"), SubResource("Misprint"), SubResource("Cursed"), SubResource("MascaraRain"), SubResource("BlackMould"), SubResource("DotMatrix"), SubResource("DoubleCursed"), SubResource("DeepBlack")])
+viewer = NodePath("../CardViewer")
+
+[node name="Root" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("4_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.015, 0.005, 0.035, 0.6)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Book" type="VBoxContainer" parent="Root/Center"]
+layout_mode = 2
+theme_override_constants/separation = -2
+
+[node name="Row" type="HBoxContainer" parent="Root/Center/Book"]
+layout_mode = 2
+theme_override_constants/separation = -2
+
+[node name="Balance" type="Control" parent="Root/Center/Book/Row"]
+custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Cover" type="PanelContainer" parent="Root/Center/Book/Row"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Cover")
+
+[node name="Spread" type="HBoxContainer" parent="Root/Center/Book/Row/Cover"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Left" type="PanelContainer" parent="Root/Center/Book/Row/Cover/Spread"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Page")
+
+[node name="LeftPage" type="GridContainer" parent="Root/Center/Book/Row/Cover/Spread/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="Rings" type="VBoxContainer" parent="Root/Center/Book/Row/Cover/Spread"]
+layout_mode = 2
+theme_override_constants/separation = 150
+alignment = 1
+
+[node name="Top" type="Panel" parent="Root/Center/Book/Row/Cover/Spread/Rings"]
+custom_minimum_size = Vector2(30, 12)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Ring")
+
+[node name="Middle" type="Panel" parent="Root/Center/Book/Row/Cover/Spread/Rings"]
+custom_minimum_size = Vector2(30, 12)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Ring")
+
+[node name="Bottom" type="Panel" parent="Root/Center/Book/Row/Cover/Spread/Rings"]
+custom_minimum_size = Vector2(30, 12)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Ring")
+
+[node name="Right" type="PanelContainer" parent="Root/Center/Book/Row/Cover/Spread"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Page")
+
+[node name="RightPage" type="GridContainer" parent="Root/Center/Book/Row/Cover/Spread/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="CardTabs" type="VBoxContainer" parent="Root/Center/Book/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeriesTabs" type="HBoxContainer" parent="Root/Center/Book"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Title" type="Label" parent="Root"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 24.0
+offset_right = 220.0
+offset_bottom = 68.0
+theme_type_variation = &"Heading"
+text = "Card binder"
+
+[node name="Count" type="Label" parent="Root"]
+layout_mode = 0
+offset_left = 38.0
+offset_top = 70.0
+offset_right = 220.0
+offset_bottom = 94.0
+theme_type_variation = &"Muted"
+
+[node name="Previous" type="Button" parent="Root"]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 24.0
+offset_top = -30.0
+offset_right = 72.0
+offset_bottom = 30.0
+grow_vertical = 2
+text = "<"
+
+[node name="Next" type="Button" parent="Root"]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -72.0
+offset_top = -30.0
+offset_right = -24.0
+offset_bottom = 30.0
+grow_horizontal = 0
+grow_vertical = 2
+text = ">"
+
+[node name="Hint" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -34.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"Muted"
+text = "Click a card to take it out    |    [A] / [D] or scroll to turn the page    |    [E] / [Esc] Stand up"
+horizontal_alignment = 1

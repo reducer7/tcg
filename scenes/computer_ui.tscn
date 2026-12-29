@@ -39,12 +39,17 @@ theme_override_constants/separation = 14
 
 [node name="Header" type="HBoxContainer" parent="Desktop/Frame/Workspace/Lines"]
 layout_mode = 2
+theme_override_constants/separation = 24
 
 [node name="Title" type="Label" parent="Desktop/Frame/Workspace/Lines/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"Heading"
 text = "Card - S - Mart Terminal"
+
+[node name="Funds" type="Label" parent="Desktop/Frame/Workspace/Lines/Header"]
+layout_mode = 2
+theme_type_variation = &"Heading"
 
 [node name="StandUp" type="Button" parent="Desktop/Frame/Workspace/Lines/Header"]
 layout_mode = 2

@@ -29,5 +29,10 @@ func can_interact() -> bool:
 	return enabled
 
 
+## Called as the player's aim moves onto and off this.
+func set_highlighted(_on: bool) -> void:
+	pass
+
+
 func interact(_manager: InteractionManager) -> void:
 	pass

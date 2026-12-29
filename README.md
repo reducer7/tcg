@@ -11,9 +11,12 @@ Open `project.godot` with the standard Godot 4.8 editor and press **F5**.
 The portable Windows editor is installed under
 `%LOCALAPPDATA%\Programs\Godot\4.8-stable`.
 
-- **WASD**: walk; **mouse**: look.
-- **E**: interact with what you are looking at, continue/close dialogue, or go
-  back from a poster or the window.
+- **WASD**: walk; **mouse**: look. A faint crosshair marks what you are aiming
+  at; it is hidden while you are looking at or using something.
+- **E** or **left click**: interact with what you are looking at,
+  continue/close dialogue, or go back from a poster or the window. Wherever
+  **E** is mentioned below, a left click does the same, except at the computer
+  and in the binder, where clicks work what is on screen.
 - **Wardrobe**: once it is open, look inside and press **E** to hide, or look at
   a door to close it. While hidden you can look around a little; **E** or
   **Escape** gets you out.
@@ -22,12 +25,42 @@ The portable Windows editor is installed under
 - **Computer**: press **E** to sit down at the desktop. Use the mouse (or Tab,
   the arrows and Enter) to open an app. **Escape** returns to Home and then
   stands you up, as does the **Stand up** button.
+- **Card binder**: look at the books on the desk and **left click** (or press
+  **E**) to sit down with it. Click a card to take it out, move the mouse to tilt
+  it and catch the light, and click it to flip it. Clicking away, **E** or
+  **Escape** puts it back; **E** or **Escape** again stands you up.
+  Click the arrows, press **A**/**D** or the arrow keys, or scroll to turn the
+  page. **Series tabs** run along the bottom (Void, Furniture, Polkaman) and the
+  open series' **card tabs** down the right, with `+` for a card's good versions
+  and `-` for its bad ones. Series, cards and versions not yet seen are not
+  shown: each version has its own pocket, which stays blank until then.
+  The good versions are Standard, Foil, Holo, Reverse holo, Cosmos, Cracked
+  ice, Rainbow and Gold; the bad ones B&W, Misprint, Cursed, Mascara rain, Black
+  mould, Dot matrix, Double cursed and Deep black. You start with all sixteen of
+  the Void Drake, from the `cards` list of `scenes/card_binder.tscn`. Each card
+  is a `CardData` entry (art, series, card name and finish). The finishes, card
+  back and glow are drawn by `shaders/card.gdshader`.
+- **Card pickups**: cards are lying on the side table and the desk, and their
+  edge glows while the crosshair is on them. **Left click** or press **E** to
+  pick one up and look at it. A third is found by searching the small box (**E**
+  on "Check boxes"). Clicking away, **E** or **Escape** files a card in the
+  binder. Each is a `CardPickup` node under `CardPickups` in
+  `scenes/bedroom.tscn`, with its own `CardData`, which can also give a region of
+  a shared image. To stash one in something with dialogue, hide it, clear its
+  collision layer and set it as that node's `hidden_card`. The collection is not
+  saved between runs.
+- **Cash**: floating text top right, swaying like the cards, in whole dollars,
+  starting at $37. It is hidden
+    along with the controls line at the computer and in the card screens; the
+    terminal shows the same amount as **Funds** in its header. Set
+  `cash` on `HUD/Cash` (`scripts/cash_label.gd`) to change it; nothing spends or
+  saves it yet.
 - **Escape**: leave a view or the computer, close dialogue, or release the
   cursor; **left click**: capture it again.
 - All three phases of `BEDROOM_INTERACTIONS.md` are in, without the optional
   sounds: the door (stays closed), both posters, the window (leaving it fogs the
   glass briefly), the computer, the wardrobe and the boxes, which are all empty.
-  Cards and the marketplace do not interact yet. Music will be added later.
+  The marketplace does not work yet. Music will be added later.
 - Phase 1 of `COMPUTER_INTERFACE.md` is in: the desktop shell and transition,
   with placeholder app pages. Its colours and button states are in
   `scenes/holo_desktop_theme.tres`.

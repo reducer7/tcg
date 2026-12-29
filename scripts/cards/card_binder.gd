@@ -1,0 +1,296 @@
+class_name CardBinder
+extends CanvasLayer
+## The collection, laid out as a binder spread. Clicking a sleeve takes that
+## card out into the viewer.
+
+const OPEN_TIME := 0.35
+const CLOSE_TIME := 0.25
+## Each half of a page turn.
+const TURN_TIME := 0.16
+const POCKETS_PER_PAGE := 4
+const POCKETS_PER_SPREAD := POCKETS_PER_PAGE * 2
+const CARD_SIZE := Vector2(156, 234)
+const CARD_SHADER := preload("res://shaders/card.gdshader")
+
+@export var cards: Array[CardData]
+@export var viewer: CardViewer
+
+var spread := 0
+## One spread for each set of each card seen: its series, name, whether it is
+## the bad set, and a slot per version which stays null until seen.
+var _pages: Array[Dictionary] = []
+var _pockets: Array[Button] = []
+var _sleeved: Array[ColorRect] = []
+var _time := 0.0
+var _tween: Tween
+var _turn_tween: Tween
+
+@onready var _root: Control = $Root
+@onready var _book: Control = $Root/Center
+@onready var _left: Control = $Root/Center/Book/Row/Cover/Spread/Left
+@onready var _right: Control = $Root/Center/Book/Row/Cover/Spread/Right
+@onready var _previous: Button = $Root/Previous
+@onready var _next: Button = $Root/Next
+@onready var _count: Label = $Root/Count
+@onready var _series_tabs: HBoxContainer = %SeriesTabs
+@onready var _card_tabs: VBoxContainer = %CardTabs
+
+
+func _ready() -> void:
+	for page: GridContainer in [%LeftPage, %RightPage]:
+		for i in POCKETS_PER_PAGE:
+			_add_pocket(page)
+	_previous.pressed.connect(func() -> void: _turn(-1))
+	_next.pressed.connect(func() -> void: _turn(1))
+	# A card in the viewer may have been found in the room, not taken from here.
+	viewer.close_requested.connect(func() -> void:
+		if visible:
+			put_back())
+	hide()
+	set_process(false)
+
+
+func add(card: CardData) -> void:
+	cards.append(card)
+
+
+## The binder grows out of origin, a screen position.
+func open(origin: Vector2) -> void:
+	spread = 0
+	_stop_turning()
+	_build_pages()
+	_fill()
+	_show_labels(true)
+	_time = 0.0
+	show()
+	set_process(true)
+	_root.modulate.a = 0.0
+	_book.pivot_offset = origin
+	_book.scale = Vector2.ONE * 0.2
+	if _tween:
+		_tween.kill()
+	_tween = create_tween().set_parallel()
+	_tween.tween_property(_root, "modulate:a", 1.0, OPEN_TIME)
+	_tween.tween_property(_book, "scale", Vector2.ONE, OPEN_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_pockets[0].grab_focus()
+
+
+## Returns how long the binder takes to go.
+func close() -> float:
+	if viewer.is_open():
+		put_back()
+	if _tween:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_property(_root, "modulate:a", 0.0, CLOSE_TIME)
+	_tween.tween_callback(func() -> void:
+		hide()
+		set_process(false))
+	return CLOSE_TIME
+
+
+func take_out(index: int) -> void:
+	var card := _card_in(index)
+	if viewer.visible or is_turning() or not card:
+		return
+	var sleeve := _pockets[index]
+	sleeve.release_focus()
+	_set_body(index, 0.0)
+	_show_labels(false)
+	viewer.open(card, sleeve.get_global_rect())
+
+
+func put_back() -> void:
+	viewer.close().tween_callback(func() -> void:
+		_show_labels(true)
+		for i in _sleeved.size():
+			_set_body(i, 1.0))
+
+
+func get_pocket(index: int) -> Button:
+	return _pockets[index]
+
+
+func is_turning() -> bool:
+	return _turn_tween != null and _turn_tween.is_running()
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or viewer.visible:
+		return
+	var step := 0
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode in [KEY_D, KEY_RIGHT]:
+			step = 1
+		elif event.physical_keycode in [KEY_A, KEY_LEFT]:
+			step = -1
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			step = 1
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			step = -1
+	if step != 0:
+		_turn(step)
+		get_viewport().set_input_as_handled()
+
+
+func _set_body(index: int, body: float) -> void:
+	var material: ShaderMaterial = _sleeved[index].material
+	material.set_shader_parameter("body", body)
+
+
+## The viewer brings its own title and hint.
+func _show_labels(shown: bool) -> void:
+	for label: Control in [$Root/Title, _count, $Root/Hint]:
+		label.visible = shown
+
+
+func _add_pocket(page: GridContainer) -> void:
+	var index := _pockets.size()
+	var slot := VBoxContainer.new()
+	var pocket := Button.new()
+	pocket.custom_minimum_size = CARD_SIZE
+	pocket.theme_type_variation = &"Sleeve"
+	pocket.pressed.connect(take_out.bind(index))
+	slot.add_child(pocket)
+
+	var card := ColorRect.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The shader draws the card at 1/1.6 of its rect.
+	card.anchor_left = -0.3
+	card.anchor_top = -0.3
+	card.anchor_right = 1.3
+	card.anchor_bottom = 1.3
+	var material := ShaderMaterial.new()
+	material.shader = CARD_SHADER
+	material.set_shader_parameter("glow", 0.0)
+	card.material = material
+	pocket.add_child(card)
+
+	var caption := Label.new()
+	caption.theme_type_variation = &"Muted"
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	slot.add_child(caption)
+	page.add_child(slot)
+	_pockets.append(pocket)
+	_sleeved.append(card)
+
+
+## The leaf folds into the spine from one side and opens out on the other.
+func _turn(step: int) -> void:
+	var next := clampi(spread + step, 0, _spread_count() - 1)
+	if viewer.visible or is_turning() or next == spread:
+		return
+	var lifting := _right if step > 0 else _left
+	var landing := _left if step > 0 else _right
+	_left.pivot_offset = Vector2(_left.size.x, _left.size.y / 2.0)
+	_right.pivot_offset = Vector2(0.0, _right.size.y / 2.0)
+	_turn_tween = create_tween()
+	_turn_tween.tween_property(lifting, "scale:x", 0.0, TURN_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_turn_tween.tween_callback(func() -> void:
+		spread = next
+		_fill()
+		lifting.scale.x = 1.0
+		landing.scale.x = 0.0
+		_pockets[0].grab_focus())
+	_turn_tween.tween_property(landing, "scale:x", 1.0, TURN_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _stop_turning() -> void:
+	if _turn_tween:
+		_turn_tween.kill()
+	_left.scale.x = 1.0
+	_right.scale.x = 1.0
+
+
+func _spread_count() -> int:
+	return maxi(1, _pages.size())
+
+
+## Series and cards are listed in the order first seen, good sets before bad.
+func _build_pages() -> void:
+	var found := {}
+	var series_seen: Array[String] = []
+	var names_seen: Array[String] = []
+	for card in cards:
+		if card.series not in series_seen:
+			series_seen.append(card.series)
+		if card.card_name not in names_seen:
+			names_seen.append(card.card_name)
+		var key := [card.series, card.card_name, card.is_bad()]
+		if not found.has(key):
+			var slots := []
+			slots.resize(POCKETS_PER_SPREAD)
+			found[key] = {series = card.series, name = card.card_name, bad = card.is_bad(), slots = slots}
+		found[key].slots[card.finish % POCKETS_PER_SPREAD] = card
+	_pages.assign(found.values())
+	var rank := func(page: Dictionary) -> Array:
+		return [series_seen.find(page.series), names_seen.find(page.name), int(page.bad)]
+	_pages.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank.call(a) < rank.call(b))
+
+
+func _card_in(pocket: int) -> CardData:
+	return _pages[spread].slots[pocket] if spread < _pages.size() else null
+
+
+func _fill() -> void:
+	for i in _pockets.size():
+		var card := _card_in(i)
+		_sleeved[i].visible = card != null
+		_pockets[i].disabled = card == null
+		var caption: Label = _pockets[i].get_parent().get_child(1)
+		# A blank line keeps unseen pockets the same height.
+		caption.text = card.get_finish_name() if card else " "
+		if card:
+			card.apply(_sleeved[i].material)
+			# A leak has to lie over the page and captions around it.
+			_sleeved[i].z_index = 1 if card.finish == CardData.Finish.MASCARA_RAIN else 0
+		_set_body(i, 1.0)
+	_fill_tabs()
+	_count.text = "%d cards\nSpread %d of %d" % [cards.size(), spread + 1, _spread_count()]
+	_previous.visible = spread > 0
+	_next.visible = spread < _spread_count() - 1
+
+
+## Series run along the bottom; the open series' cards run down the side.
+func _fill_tabs() -> void:
+	for tabs: Container in [_series_tabs, _card_tabs]:
+		for tab in tabs.get_children():
+			tabs.remove_child(tab)
+			tab.queue_free()
+	var listed: Array[String] = []
+	for i in _pages.size():
+		var page := _pages[i]
+		var current := _pages[spread]
+		if page.series not in listed:
+			listed.append(page.series)
+			_add_tab(_series_tabs, page.series, &"SeriesTab", page.series == current.series, i)
+		if page.series == current.series:
+			_add_tab(_card_tabs, page.name + ("-" if page.bad else "+"), &"CardTab", i == spread, i)
+
+
+func _add_tab(tabs: Container, text: String, style: StringName, is_open: bool, page: int) -> void:
+	var tab := Button.new()
+	tab.text = text
+	tab.theme_type_variation = style + "Open" if is_open else style
+	tab.focus_mode = Control.FOCUS_NONE
+	tab.pressed.connect(func() -> void: _turn(page - spread))
+	tabs.add_child(tab)
+
+
+# Sleeved cards sway a little to show off their finish, and lean towards the
+# mouse when it is over them.
+func _process(delta: float) -> void:
+	_time += delta
+	var mouse := _root.get_global_mouse_position()
+	for i in _pockets.size():
+		var rect := _pockets[i].get_global_rect()
+		var target := Vector2(sin(_time * 0.8 + i * 0.7), cos(_time * 0.6 + i)) * 0.07
+		if rect.has_point(mouse) and not viewer.visible:
+			target = (mouse - rect.get_center()) / rect.size * Vector2(0.7, -0.5)
+		var material: ShaderMaterial = _sleeved[i].material
+		var yaw: float = material.get_shader_parameter("yaw") if material.get_shader_parameter("yaw") != null else 0.0
+		var pitch: float = material.get_shader_parameter("pitch") if material.get_shader_parameter("pitch") != null else 0.0
+		var tilt := Vector2(yaw, pitch).lerp(target, 1.0 - exp(-8.0 * delta))
+		material.set_shader_parameter("yaw", tilt.x)
+		material.set_shader_parameter("pitch", tilt.y)

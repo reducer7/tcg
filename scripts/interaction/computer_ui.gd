@@ -4,6 +4,9 @@ extends CanvasLayer
 
 signal stand_up_requested
 
+## Where the player's money is kept.
+@export var wallet: CashLabel
+
 const OPEN_TIME := 0.4
 const CLOSE_TIME := 0.3
 ## Leaves the bedroom showing around the desktop.
@@ -18,6 +21,7 @@ const DESCRIPTIONS := {
 @onready var _backdrop: Control = $Desktop/Backdrop
 @onready var _frame: Control = $Desktop/Frame
 @onready var _blocker: Control = $Desktop/Blocker
+@onready var _funds: Label = $Desktop/Frame/Workspace/Lines/Header/Funds
 @onready var _stand_up: Button = $Desktop/Frame/Workspace/Lines/Header/StandUp
 @onready var _home: Control = $Desktop/Frame/Workspace/Lines/Home
 @onready var _apps: Control = $Desktop/Frame/Workspace/Lines/Home/Apps
@@ -44,7 +48,13 @@ func _ready() -> void:
 	_back.pressed.connect(_show_home)
 	_stand_up.pressed.connect(stand_up_requested.emit)
 	get_viewport().size_changed.connect(_layout)
+	wallet.changed.connect(_show_funds)
+	_show_funds()
 	hide()
+
+
+func _show_funds() -> void:
+	_funds.text = "Funds: " + wallet.text
 
 
 func open(camera: Camera3D, screen: Node3D) -> void:

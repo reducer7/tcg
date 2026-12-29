@@ -2,7 +2,7 @@ class_name InteractionManager
 extends Node
 ## Owns the player's interaction state, and handles E and Escape.
 
-enum State { WALKING, INSPECTING, SEATED, DIALOGUE, HIDING }
+enum State { WALKING, INSPECTING, SEATED, DIALOGUE, HIDING, BROWSING }
 
 @export var player: CharacterBody3D
 @export var detector: InteractionDetector
@@ -10,7 +10,9 @@ enum State { WALKING, INSPECTING, SEATED, DIALOGUE, HIDING }
 @export var camera_controller: CameraController
 
 var state := State.WALKING
+var _targeted: Interactable
 var _inspected: InspectInteractable
+var _held: CardPickup
 var _returning := false
 
 
@@ -18,27 +20,59 @@ func _physics_process(_delta: float) -> void:
 	if state == State.WALKING:
 		var target := detector.get_target()
 		ui.show_prompt(target.get_interaction_prompt() if target else "")
+		_highlight(target)
+
+
+func _highlight(target: Interactable) -> void:
+	if target == _targeted:
+		return
+	if is_instance_valid(_targeted):
+		_targeted.set_highlighted(false)
+	_targeted = target
+	if target:
+		target.set_highlighted(true)
 
 
 # _input runs before the player's handler, so Escape can close an interaction
-# without also releasing the mouse.
+# without also releasing the mouse. A left click does whatever E does.
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _takes_click():
+			_use()
+		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if event.physical_keycode == KEY_E:
-		if state == State.WALKING:
-			var target := detector.get_target()
-			if target:
-				target.interact(self)
-		elif state == State.INSPECTING or state == State.HIDING:
-			end_interaction()
-		elif state == State.DIALOGUE and not ui.advance_dialogue():
-			end_interaction()
-		get_viewport().set_input_as_handled()
+		_use()
 	elif (event.keycode == KEY_ESCAPE or event.physical_keycode == KEY_ESCAPE) and state != State.WALKING:
-		if _returning or not (_inspected and _inspected.handle_back()):
-			end_interaction()
+		_back()
 		get_viewport().set_input_as_handled()
+
+
+func _use() -> void:
+	if state == State.WALKING:
+		var target := detector.get_target()
+		if target:
+			target.interact(self)
+	elif state in [State.INSPECTING, State.HIDING, State.BROWSING]:
+		_back()
+	elif state == State.DIALOGUE and not ui.advance_dialogue():
+		end_interaction()
+	get_viewport().set_input_as_handled()
+
+
+## The computer and card screens handle their own clicks. While walking, the
+## click which recaptures the mouse does nothing else.
+func _takes_click() -> bool:
+	if state == State.WALKING:
+		return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	return state not in [State.SEATED, State.BROWSING]
+
+
+## Steps back within the view if it can, and otherwise leaves it.
+func _back() -> void:
+	if _returning or not (_inspected and _inspected.handle_back()):
+		end_interaction()
 
 
 ## Interactions start from WALKING and end back there; they never stack.
@@ -47,14 +81,23 @@ func change_state(next: State) -> bool:
 		return false
 	state = next
 	player.controls_enabled = state == State.WALKING
+	ui.crosshair.visible = state == State.WALKING
 	if state != State.WALKING:
 		ui.show_prompt("")
+		_highlight(null)
 	return true
 
 
 func show_dialogue(lines: PackedStringArray) -> void:
 	if not lines.is_empty() and change_state(State.DIALOGUE):
 		ui.open_dialogue(lines)
+
+
+## Holds a found card up without moving the camera.
+func hold(pickup: CardPickup) -> void:
+	if change_state(State.BROWSING):
+		_held = pickup
+		pickup.show_card()
 
 
 func inspect(target: InspectInteractable) -> void:
@@ -69,7 +112,11 @@ func inspect(target: InspectInteractable) -> void:
 
 ## From a camera view, the player stays locked until the camera is back.
 func end_interaction() -> void:
-	if state == State.DIALOGUE:
+	if _held:
+		_held.put_away()
+		_held = null
+		change_state(State.WALKING)
+	elif state == State.DIALOGUE:
 		ui.close_dialogue()
 		change_state(State.WALKING)
 	elif _inspected and not _returning:

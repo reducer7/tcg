@@ -1,0 +1,59 @@
+class_name CardData
+extends Resource
+## One card in the collection: its art and how it is printed.
+
+## The order matches the finish numbers in shaders/card.gdshader.
+enum Finish {
+	STANDARD, FOIL, HOLO, REVERSE_HOLO, COSMOS, CRACKED_ICE, RAINBOW, GOLD,
+	BLACK_AND_WHITE, MISPRINT, CURSED, MASCARA_RAIN, BLACK_MOULD, DOT_MATRIX, DOUBLE_CURSED, DEEP_BLACK,
+}
+
+const FINISH_NAMES: PackedStringArray = [
+	"Standard", "Foil", "Holo", "Reverse holo", "Cosmos", "Cracked ice", "Rainbow", "Gold",
+	"B&W", "Misprint", "Cursed", "Mascara rain", "Black mould", "Dot matrix", "Double cursed", "Deep black"]
+
+## Finishes from this one on are a card's bad versions.
+const FIRST_BAD := Finish.BLACK_AND_WHITE
+
+@export var art: Texture2D
+@export var finish := Finish.STANDARD
+## The set it belongs to, and which card of that set it is.
+@export var series := ""
+@export var card_name := ""
+## Where the card is on its art, in pixels, for sheets and cut-outs. Left empty,
+## the art is one card with a thin black margin.
+@export var region := Rect2()
+
+
+func get_finish_name() -> String:
+	return FINISH_NAMES[finish]
+
+
+func is_bad() -> bool:
+	return finish >= FIRST_BAD
+
+
+func get_label() -> String:
+	return card_name if finish == Finish.STANDARD else "%s · %s" % [card_name, get_finish_name()]
+
+
+## The part of the art holding the card, as a fraction of the whole.
+func get_uv_region() -> Rect2:
+	if region.has_area():
+		return Rect2(region.position / art.get_size(), region.size / art.get_size())
+	return Rect2(0.014, 0.018, 0.972, 0.964)
+
+
+## Width over height.
+func get_aspect() -> float:
+	var size := get_uv_region().size * art.get_size()
+	return size.x / size.y
+
+
+## Points a card.gdshader material at this card.
+func apply(material: ShaderMaterial) -> void:
+	var uv := get_uv_region()
+	material.set_shader_parameter("card", art)
+	material.set_shader_parameter("finish", finish)
+	material.set_shader_parameter("region", Vector4(uv.position.x, uv.position.y, uv.size.x, uv.size.y))
+	material.set_shader_parameter("half_width", get_aspect() / 2.0)
