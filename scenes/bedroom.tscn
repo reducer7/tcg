@@ -11,10 +11,20 @@
 [ext_resource type="PackedScene" uid="uid://bwqmea6ytl33b" path="res://assets/kaykit_furniture/book_set.gltf" id="9_books"]
 [ext_resource type="PackedScene" uid="uid://budx5e6u3l6jq" path="res://assets/kaykit_furniture/rug_rectangle_A.gltf" id="10_rug"]
 [ext_resource type="PackedScene" path="res://scenes/window_view.tscn" id="11_window_view"]
+[ext_resource type="Shader" uid="uid://rbxltor2hjnh" path="res://shaders/exterior_sky.gdshader" id="12_sky_shader"]
+[ext_resource type="Texture2D" uid="uid://c5p4b28ku7n6f" path="res://assets/BeforetheStorm/before_the_storm_4k.png" id="13_sky_texture"]
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("12_sky_shader")
+shader_parameter/panorama = ExtResource("13_sky_texture")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
 
 [sub_resource type="Environment" id="Environment"]
-background_mode = 1
+background_mode = 2
 background_color = Color(0.018, 0.12, 0.15, 1)
+sky = SubResource("Sky")
 ambient_light_source = 2
 ambient_light_color = Color(0.45, 0.25, 0.65, 1)
 ambient_light_energy = 0.7
@@ -24,13 +34,19 @@ glow_intensity = 0.35
 
 [sub_resource type="CapsuleShape3D" id="PlayerShape"]
 radius = 0.3
-height = 1.7
+height = 1.75
 
 [sub_resource type="StandardMaterial3D" id="Floor"]
 albedo_color = Color(0.21, 0.12, 0.18, 1)
 
 [sub_resource type="StandardMaterial3D" id="Wall"]
 albedo_color = Color(0.37, 0.18, 0.29, 1)
+
+[sub_resource type="StandardMaterial3D" id="ExteriorWall"]
+shading_mode = 0
+albedo_color = Color(0.025, 0.045, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="ExteriorSkin"]
 
 [sub_resource type="StandardMaterial3D" id="Trim"]
 albedo_color = Color(0.105, 0.055, 0.15, 1)
@@ -56,153 +72,256 @@ albedo_color = Color(0.66, 0.28, 0.29, 1)
 environment = SubResource("Environment")
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=590294133]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.25, 0.86, 2.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.875, 2)
 script = ExtResource("2_player")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player" unique_id=764047726]
 shape = SubResource("PlayerShape")
 
 [node name="Camera3D" type="Camera3D" parent="Player" unique_id=62739954]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.775, 0)
 current = true
+far = 800.0
 
 [node name="Floor" parent="." unique_id=241887173 instance=ExtResource("1_block")]
-transform = Transform3D(6.8, 0, 0, 0, 0.2, 0, 0, 0, 6.4, 0, -0.1, 0)
+transform = Transform3D(5.9, 0, 0, 0, 0.2, 0, 0, 0, 5.7, 0, -0.1, 0)
 
 [node name="Mesh" parent="Floor" index="0"]
 material_override = SubResource("Floor")
 
 [node name="Ceiling" parent="." unique_id=1585128595 instance=ExtResource("1_block")]
-transform = Transform3D(6.8, 0, 0, 0, 0.2, 0, 0, 0, 6.4, 0, 3.1, 0)
+transform = Transform3D(5.9, 0, 0, 0, 0.2, 0, 0, 0, 5.7, 0, 2.6, 0)
 
 [node name="Mesh" parent="Ceiling" index="0"]
 material_override = SubResource("Wall")
 
 [node name="LeftWall" parent="." unique_id=1923060847 instance=ExtResource("1_block")]
-transform = Transform3D(0.2, 0, 0, 0, 3, 0, 0, 0, 6.4, -3.4, 1.5, 0)
+transform = Transform3D(0.2, 0, 0, 0, 2.5, 0, 0, 0, 5.7, -2.85, 1.25, 0)
 
 [node name="Mesh" parent="LeftWall" index="0"]
 material_override = SubResource("Wall")
 
 [node name="RightWall" parent="." unique_id=906033286 instance=ExtResource("1_block")]
-transform = Transform3D(0.2, 0, 0, 0, 3, 0, 0, 0, 6.4, 3.4, 1.5, 0)
+transform = Transform3D(0.2, 0, 0, 0, 2.5, 0, 0, 0, 5.7, 2.85, 1.25, 0)
 
 [node name="Mesh" parent="RightWall" index="0"]
 material_override = SubResource("Wall")
 
 [node name="BackWall" parent="." unique_id=198029587 instance=ExtResource("1_block")]
-transform = Transform3D(6.8, 0, 0, 0, 3, 0, 0, 0, 0.2, 0, 1.5, 3.2)
+transform = Transform3D(5.9, 0, 0, 0, 2.5, 0, 0, 0, 0.2, 0, 1.25, 2.85)
 
 [node name="Mesh" parent="BackWall" index="0"]
 material_override = SubResource("Wall")
 
 [node name="WindowLeftWall" parent="." unique_id=2103106835 instance=ExtResource("1_block")]
-transform = Transform3D(1.3, 0, 0, 0, 3, 0, 0, 0, 0.2, -2.75, 1.5, -3.2)
+transform = Transform3D(1.75, 0, 0, 0, 2.5, 0, 0, 0, 0.2, -2.075, 1.25, -2.85)
 
 [node name="Mesh" parent="WindowLeftWall" index="0"]
 material_override = SubResource("Wall")
 
 [node name="WindowRightWall" parent="." unique_id=376404942 instance=ExtResource("1_block")]
-transform = Transform3D(1.3, 0, 0, 0, 3, 0, 0, 0, 0.2, 2.75, 1.5, -3.2)
+transform = Transform3D(1.75, 0, 0, 0, 2.5, 0, 0, 0, 0.2, 2.075, 1.25, -2.85)
 
 [node name="Mesh" parent="WindowRightWall" index="0"]
 material_override = SubResource("Wall")
 
 [node name="WindowBelow" parent="." unique_id=636119644 instance=ExtResource("1_block")]
-transform = Transform3D(4.2, 0, 0, 0, 0.9, 0, 0, 0, 0.2, 0, 0.45, -3.2)
+transform = Transform3D(2.4, 0, 0, 0, 0.9, 0, 0, 0, 0.2, 0, 0.45, -2.85)
 
 [node name="Mesh" parent="WindowBelow" index="0"]
 material_override = SubResource("Wall")
 
 [node name="WindowAbove" parent="." unique_id=1841462198 instance=ExtResource("1_block")]
-transform = Transform3D(4.2, 0, 0, 0, 0.3, 0, 0, 0, 0.2, 0, 2.85, -3.2)
+transform = Transform3D(2.4, 0, 0, 0, 0.4, 0, 0, 0, 0.2, 0, 2.3, -2.85)
 
 [node name="Mesh" parent="WindowAbove" index="0"]
 material_override = SubResource("Wall")
 
+[node name="ExteriorFrontLeft" type="MeshInstance3D" parent="." unique_id=315630932]
+transform = Transform3D(1.75, 0, 0, 0, 2.5, 0, 0, 0, 0.01, -2.075, 1.25, -2.955)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorFrontRight" type="MeshInstance3D" parent="." unique_id=904204048]
+transform = Transform3D(1.75, 0, 0, 0, 2.5, 0, 0, 0, 0.01, 2.075, 1.25, -2.955)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorFrontBelow" type="MeshInstance3D" parent="." unique_id=642961284]
+transform = Transform3D(2.4, 0, 0, 0, 0.9, 0, 0, 0, 0.01, 0, 0.45, -2.955)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorFrontAbove" type="MeshInstance3D" parent="." unique_id=2120801221]
+transform = Transform3D(2.4, 0, 0, 0, 0.4, 0, 0, 0, 0.01, 0, 2.3, -2.955)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorLeft" type="MeshInstance3D" parent="." unique_id=946127182]
+transform = Transform3D(0.01, 0, 0, 0, 2.5, 0, 0, 0, 5.9, -2.955, 1.25, 0)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorRight" type="MeshInstance3D" parent="." unique_id=956266]
+transform = Transform3D(0.01, 0, 0, 0, 2.5, 0, 0, 0, 5.9, 2.955, 1.25, 0)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorBack" type="MeshInstance3D" parent="." unique_id=1915744756]
+transform = Transform3D(5.9, 0, 0, 0, 2.5, 0, 0, 0, 0.01, 0, 1.25, 2.955)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorRoof" type="MeshInstance3D" parent="." unique_id=1132856433]
+transform = Transform3D(5.9, 0, 0, 0, 0.01, 0, 0, 0, 5.7, 0, 2.705, 0)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorRoofFront" type="MeshInstance3D" parent="." unique_id=473094856]
+transform = Transform3D(5.9, 0, 0, 0, 0.2, 0, 0, 0, 0.01, 0, 2.6, -2.855)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorRoofBack" type="MeshInstance3D" parent="." unique_id=1844124946]
+transform = Transform3D(5.9, 0, 0, 0, 0.2, 0, 0, 0, 0.01, 0, 2.6, 2.855)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorRoofLeft" type="MeshInstance3D" parent="." unique_id=1936478001]
+transform = Transform3D(0.01, 0, 0, 0, 0.2, 0, 0, 0, 5.7, -2.955, 2.6, 0)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorRoofRight" type="MeshInstance3D" parent="." unique_id=1558212050]
+transform = Transform3D(0.01, 0, 0, 0, 0.2, 0, 0, 0, 5.7, 2.955, 2.6, 0)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorJambLeft" type="MeshInstance3D" parent="." unique_id=2536615]
+transform = Transform3D(0.01, 0, 0, 0, 1.2, 0, 0, 0, 0.2, -1.195, 1.5, -2.85)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorJambRight" type="MeshInstance3D" parent="." unique_id=1230064715]
+transform = Transform3D(0.01, 0, 0, 0, 1.2, 0, 0, 0, 0.2, 1.195, 1.5, -2.85)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorJambBottom" type="MeshInstance3D" parent="." unique_id=942681171]
+transform = Transform3D(2.4, 0, 0, 0, 0.01, 0, 0, 0, 0.2, 0, 0.905, -2.85)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
+[node name="ExteriorJambTop" type="MeshInstance3D" parent="." unique_id=2115839061]
+transform = Transform3D(2.4, 0, 0, 0, 0.01, 0, 0, 0, 0.2, 0, 2.095, -2.85)
+material_override = SubResource("ExteriorWall")
+cast_shadow = 0
+mesh = SubResource("ExteriorSkin")
+
 [node name="WindowBarrier" parent="." unique_id=1694289361 instance=ExtResource("1_block")]
-transform = Transform3D(4.2, 0, 0, 0, 1.8, 0, 0, 0, 0.1, 0, 1.8, -3.2)
+transform = Transform3D(2.4, 0, 0, 0, 1.2, 0, 0, 0, 0.1, 0, 1.5, -2.85)
 
 [node name="Mesh" parent="WindowBarrier" index="0"]
 visible = false
 
 [node name="WindowSill" parent="." unique_id=2036303558 instance=ExtResource("1_block")]
-transform = Transform3D(4.35, 0, 0, 0, 0.12, 0, 0, 0, 0.42, 0, 0.93, -3.04)
+transform = Transform3D(2.55, 0, 0, 0, 0.06, 0, 0, 0, 0.25, 0, 0.9, -2.72)
 
 [node name="Mesh" parent="WindowSill" index="0"]
 material_override = SubResource("Trim")
 
 [node name="WindowTop" parent="." unique_id=1751661352 instance=ExtResource("1_block")]
-transform = Transform3D(4.35, 0, 0, 0, 0.12, 0, 0, 0, 0.26, 0, 2.68, -3.06)
+transform = Transform3D(2.55, 0, 0, 0, 0.08, 0, 0, 0, 0.14, 0, 2.1, -2.74)
 
 [node name="Mesh" parent="WindowTop" index="0"]
 material_override = SubResource("Trim")
 
 [node name="WindowFrameLeft" parent="." unique_id=954059632 instance=ExtResource("1_block")]
-transform = Transform3D(0.12, 0, 0, 0, 1.8, 0, 0, 0, 0.26, -2.08, 1.8, -3.06)
+transform = Transform3D(0.08, 0, 0, 0, 1.2, 0, 0, 0, 0.14, -1.19, 1.5, -2.74)
 
 [node name="Mesh" parent="WindowFrameLeft" index="0"]
 material_override = SubResource("Trim")
 
 [node name="WindowFrameRight" parent="." unique_id=1643866814 instance=ExtResource("1_block")]
-transform = Transform3D(0.12, 0, 0, 0, 1.8, 0, 0, 0, 0.26, 2.08, 1.8, -3.06)
+transform = Transform3D(0.08, 0, 0, 0, 1.2, 0, 0, 0, 0.14, 1.19, 1.5, -2.74)
 
 [node name="Mesh" parent="WindowFrameRight" index="0"]
 material_override = SubResource("Trim")
 
 [node name="Door" parent="." unique_id=1374563246 instance=ExtResource("1_block")]
-transform = Transform3D(1.05, 0, 0, 0, 2.3, 0, 0, 0, 0.12, 2.05, 1.15, 3.06)
+transform = Transform3D(0.82, 0, 0, 0, 2.04, 0, 0, 0, 0.04, 2.1, 1.02, 2.73)
 
 [node name="Mesh" parent="Door" index="0"]
 material_override = SubResource("Wood")
 
 [node name="DoorHandle" parent="." unique_id=1683767619 instance=ExtResource("1_block")]
-transform = Transform3D(0.15, 0, 0, 0, 0.06, 0, 0, 0, 0.1, 1.7, 1.05, 2.96)
+transform = Transform3D(0.12, 0, 0, 0, 0.03, 0, 0, 0, 0.06, 1.8, 1, 2.68)
 
 [node name="Mesh" parent="DoorHandle" index="0"]
 material_override = SubResource("Paper")
 
 [node name="Bed" parent="." unique_id=2082075180 instance=ExtResource("3_bed")]
-transform = Transform3D(0.78, 0, 0, 0, 0.78, 0, 0, 0, 0.9695143, -1.8170233, 0, -1.5611807)
+transform = Transform3D(0.625, 0, 0, 0, 0.72, 0, 0, 0, 0.6666667, -2.25, 0, -1.73)
 
 [node name="BedCollision" parent="." unique_id=75570948 instance=ExtResource("1_block")]
-transform = Transform3D(1.3, 0, 0, 0, 0.6, 0, 0, 0, 2.4, 0, 0.3, -1.85)
+transform = Transform3D(1, 0, 0, 0, 0.72, 0, 0, 0, 2, -2.25, 0.36, -1.73)
 
 [node name="Mesh" parent="BedCollision" index="0"]
 visible = false
 
 [node name="Desk" parent="." unique_id=330930216 instance=ExtResource("4_table")]
-transform = Transform3D(0.72, 0, 0, 0, 0.75, 0, 0, 0, 0.7, 0, 0, 0.7)
+transform = Transform3D(0.4666667, 0, 0, 0, 0.75, 0, 0, 0, 0.325, 0.45, 0, 0.375)
 
 [node name="DeskCollision" parent="." unique_id=1582635782 instance=ExtResource("1_block")]
-transform = Transform3D(2.16, 0, 0, 0, 0.76, 0, 0, 0, 1.4, 0, 0.38, 0.7)
+transform = Transform3D(1.4, 0, 0, 0, 0.75, 0, 0, 0, 0.65, 0.45, 0.375, 0.375)
 
 [node name="Mesh" parent="DeskCollision" index="0"]
 visible = false
 
 [node name="Chair" parent="." unique_id=1912827532 instance=ExtResource("5_chair")]
-transform = Transform3D(-0.7, 0, -2.2808895e-07, 0, 0.7, 0, 2.2808895e-07, 0, -0.7, 0, 0, 1.9)
+transform = Transform3D(-0.8, 0, 0, 0, 0.71524, 0, 0, 0, -0.71, 0.45, 0, 0.8662)
 
 [node name="ChairCollision" parent="." unique_id=853600267 instance=ExtResource("1_block")]
-transform = Transform3D(0.55, 0, 0, 0, 0.66, 0, 0, 0, 0.6, 0, 0.33, 1.9)
+transform = Transform3D(0.6, 0, 0, 0, 0.9, 0, 0, 0, 0.6, 0.45, 0.45, 0.9)
 
 [node name="Mesh" parent="ChairCollision" index="0"]
 visible = false
 
 [node name="Cabinet" parent="." unique_id=644215378 instance=ExtResource("7_cabinet")]
-transform = Transform3D(0.65, 0, 0, 0, 0.65, 0, 0, 0, 0.65, -2.8767712, 0, -2.604181)
+transform = Transform3D(0.45, 0, 0, 0, 0.55, 0, 0, 0, 0.45, -1.475, 0, -2.505)
 
 [node name="CabinetCollision" parent="." unique_id=1231660585 instance=ExtResource("1_block")]
-transform = Transform3D(0.65, 0, 0, 0, 0.65, 0, 0, 0, 0.65, -1.18, 0.325, -2.35)
+transform = Transform3D(0.45, 0, 0, 0, 0.55, 0, 0, 0, 0.450702, -1.475, 0.275, -2.504649)
 
 [node name="Mesh" parent="CabinetCollision" index="0"]
 visible = false
 
 [node name="Lamp" parent="." unique_id=1589470756 instance=ExtResource("6_lamp")]
-transform = Transform3D(0.46, 0, 0, 0, 0.46, 0, 0, 0, 0.46, -2.816802, 0.650766, -2.5765157)
+transform = Transform3D(0.35, 0, 0, 0, 0.35, 0, 0, 0, 0.35, -1.475, 0.550583, -2.505)
+
+[node name="LampCollision" parent="." unique_id=903742186 instance=ExtResource("1_block")]
+transform = Transform3D(0.35, 0, 0, 0, 0.357583, 0, 0, 0, 0.35, -1.475, 0.728791, -2.505)
+
+[node name="Mesh" parent="LampCollision" index="0"]
+visible = false
 
 [node name="LampLight" type="OmniLight3D" parent="." unique_id=673255667]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.18, 1.19, -2.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.475, 0.85, -2.505)
 light_color = Color(1, 0.62, 0.27, 1)
 light_energy = 1.5
 shadow_enabled = true
@@ -211,63 +330,62 @@ omni_range = 2.8
 omni_attenuation = 1.3
 
 [node name="DeskLight" type="OmniLight3D" parent="." unique_id=268019018]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 2.25, 0.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 2, 0.4)
 light_color = Color(1, 0.53, 0.38, 1)
 light_energy = 0.55
 
 [node name="WindowLight" type="OmniLight3D" parent="." unique_id=541591700]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -2.6)
 light_color = Color(0.19, 0.75, 0.8, 1)
 light_energy = 0.7
 
 [node name="WallShelf" parent="." unique_id=623841022 instance=ExtResource("8_shelf")]
-transform = Transform3D(-2.7149927e-06, 0, 0.75, 0, 0.75, 0, -0.75, 0, -2.7149927e-06, -3.2, 2.1, 0.2)
+transform = Transform3D(0, 0, 0.5, 0, 0.4, 0, -0.45, 0, 0, -2.75, 1.5, -1.6)
 
 [node name="Books" parent="." unique_id=725608869 instance=ExtResource("9_books")]
-transform = Transform3D(-0.5991441, 0, 0.032035887, 0, 0.59999996, 0, -0.032035887, 0, -0.5991441, -0.75, 0.95, 0.3)
+transform = Transform3D(-0.4793153, 0, 0.0256287, 0, 0.48, 0, -0.0256287, 0, -0.4793153, 0, 0.87, 0.35)
 
 [node name="Rug" parent="." unique_id=948129351 instance=ExtResource("10_rug")]
-transform = Transform3D(0.9, 0, 0, 0, 0.35, 0, 0, 0, 0.9, 0, 0.005, 0.69756746)
+transform = Transform3D(0.6, 0, 0, 0, 0.35, 0, 0, 0, 0.6, 0.1, 0.005, 0.5)
 
 [node name="MonitorBody" parent="." unique_id=438675395 instance=ExtResource("1_block")]
-transform = Transform3D(0.75, 0, 0, 0, 0.55, 0, 0, 0, 0.13, 0.65, 1.2, 0.22)
+transform = Transform3D(0.61, 0, 0, 0, 0.36, 0, 0, 0, 0.05, 0.55, 1.05, 0.17)
 
 [node name="Mesh" parent="MonitorBody" index="0"]
 material_override = SubResource("Trim")
 
 [node name="MonitorScreen" parent="." unique_id=1592490629 instance=ExtResource("1_block")]
-transform = Transform3D(0.61, 0, 0, 0, 0.4, 0, 0, 0, 0.02, 0.65, 1.22, 0.3)
+transform = Transform3D(0.57, 0, 0, 0, 0.32, 0, 0, 0, 0.01, 0.55, 1.05, 0.2)
 
 [node name="Mesh" parent="MonitorScreen" index="0"]
 material_override = SubResource("Screen")
 
 [node name="MonitorStand" parent="." unique_id=355362077 instance=ExtResource("1_block")]
-transform = Transform3D(0.17, 0, 0, 0, 0.2, 0, 0, 0, 0.17, 0.65, 0.86, 0.22)
+transform = Transform3D(0.2, 0, 0, 0, 0.14, 0, 0, 0, 0.2, 0.55, 0.82, 0.17)
 
 [node name="Mesh" parent="MonitorStand" index="0"]
 material_override = SubResource("Trim")
 
 [node name="Keyboard" parent="." unique_id=62678146 instance=ExtResource("1_block")]
-transform = Transform3D(0.58, 0, 0, 0, 0.04, 0, 0, 0, 0.2, 0.65, 0.77, 1)
+transform = Transform3D(0.44, 0, 0, 0, 0.03, 0, 0, 0, 0.14, 0.55, 0.765, 0.52)
 
 [node name="Mesh" parent="Keyboard" index="0"]
 material_override = SubResource("Paper")
 
 [node name="Poster" parent="." unique_id=875816221 instance=ExtResource("1_block")]
-transform = Transform3D(0.9, 0, 0, 0, 1.15, 0, 0, 0, 0.03, -1.35, 1.85, 3.06)
+transform = Transform3D(0.6, 0, 0, 0, 0.8, 0, 0, 0, 0.02, -0.5, 1.55, 2.74)
 
 [node name="Mesh" parent="Poster" index="0"]
 material_override = SubResource("Poster")
 
 [node name="PosterTitle" type="Label3D" parent="." unique_id=1123771072]
-transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, -1.35, 2.02, 3.02)
+transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, -0.5, 1.67, 2.725)
 modulate = Color(1, 0.75, 0.48, 1)
 text = "RETAIL
 CARDS"
-font_size = 60
 outline_size = 0
 
-[node name="WindowView" parent="." instance=ExtResource("11_window_view")]
+[node name="WindowView" parent="." unique_id=991619265 instance=ExtResource("11_window_view")]
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=593529335]
 
@@ -303,6 +421,7 @@ text = "WASD  walk    |    Mouse  look    |    Esc  release cursor    |    Click
 [editable path="DeskCollision"]
 [editable path="ChairCollision"]
 [editable path="CabinetCollision"]
+[editable path="LampCollision"]
 [editable path="MonitorBody"]
 [editable path="MonitorScreen"]
 [editable path="MonitorStand"]

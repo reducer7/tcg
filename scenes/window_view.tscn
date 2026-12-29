@@ -1,263 +1,29 @@
-[gd_scene format=3 uid="uid://dxl7srfpmxeyg"]
+[gd_scene load_steps=7 format=3]
 
-[ext_resource type="Shader" uid="uid://dq80edwhudu5n" path="res://shaders/window_glass.gdshader" id="1_glass"]
-[ext_resource type="Shader" uid="uid://cv26g3pderxfn" path="res://shaders/street_glow.gdshader" id="2_glow"]
-[ext_resource type="Shader" uid="uid://cl2ievjaib76d" path="res://shaders/distant_fog.gdshader" id="3_fog"]
-[ext_resource type="PackedScene" uid="uid://cctikyd2o454p" path="res://assets/kaykit_city/building_A_withoutBase.gltf" id="4_building_a"]
-[ext_resource type="PackedScene" uid="uid://brjhwpekj34p" path="res://assets/kaykit_city/building_C_withoutBase.gltf" id="5_building_c"]
-[ext_resource type="PackedScene" uid="uid://bq3wuqtlg54n7" path="res://assets/kaykit_city/building_E_withoutBase.gltf" id="6_building_e"]
-[ext_resource type="PackedScene" uid="uid://l54ahbukoltp" path="res://assets/kaykit_city/car_hatchback.gltf" id="7_car_a"]
-[ext_resource type="PackedScene" uid="uid://xu3p82q67xil" path="res://assets/kaykit_city/car_sedan.gltf" id="8_car_b"]
-[ext_resource type="PackedScene" uid="uid://curtxn6yyac8t" path="res://assets/kaykit_city/car_stationwagon.gltf" id="9_car_c"]
-[ext_resource type="PackedScene" uid="uid://c3i30are3xnaw" path="res://assets/kaykit_city/streetlight.gltf" id="10_streetlight"]
-[ext_resource type="Shader" uid="uid://dor30wouv1ygr" path="res://shaders/distant_city.gdshader" id="11_city"]
-[ext_resource type="Texture2D" uid="uid://dl06dwoop1dkq" path="res://assets/kaykit_city/citybits_texture.png" id="12_atlas"]
-
-[sub_resource type="ShaderMaterial" id="Glass"]
-render_priority = 0
-shader = ExtResource("1_glass")
+[ext_resource type="Shader" path="res://shaders/window_glass.gdshader" id="1_glass"]
+[ext_resource type="Shader" path="res://shaders/distant_fog.gdshader" id="2_fog"]
+[ext_resource type="Script" path="res://scripts/exterior.gd" id="3_exterior"]
 
 [sub_resource type="QuadMesh" id="Quad"]
 
+[sub_resource type="ShaderMaterial" id="Glass"]
+shader = ExtResource("1_glass")
+
 [sub_resource type="ShaderMaterial" id="Fog"]
-render_priority = 0
-shader = ExtResource("3_fog")
+render_priority = -1
+shader = ExtResource("2_fog")
 
-[sub_resource type="StandardMaterial3D" id="Sky"]
-shading_mode = 0
-albedo_color = Color(0.035, 0.19, 0.22, 1)
+[node name="WindowView" type="Node3D"]
+script = ExtResource("3_exterior")
 
-[sub_resource type="StandardMaterial3D" id="DeepSilhouette"]
-shading_mode = 0
-albedo_color = Color(0.025, 0.115, 0.14, 1)
-
-[sub_resource type="CylinderMesh" id="PresenceBody"]
-top_radius = 0.38
-bottom_radius = 0.55
-height = 1.0
-radial_segments = 5
-
-[sub_resource type="BoxMesh" id="Box"]
-size = Vector3(1, 1, 0.387146)
-
-[sub_resource type="ShaderMaterial" id="CityMaterial"]
-render_priority = 0
-shader = ExtResource("11_city")
-shader_parameter/atlas = ExtResource("12_atlas")
-
-[sub_resource type="CylinderMesh" id="Tree"]
-top_radius = 0.0
-bottom_radius = 1.0
-height = 3.0
-radial_segments = 5
-
-[sub_resource type="StandardMaterial3D" id="Road"]
-albedo_color = Color(0.055, 0.13, 0.14, 1)
-
-[sub_resource type="StandardMaterial3D" id="Store"]
-shading_mode = 0
-albedo_color = Color(0.035, 0.105, 0.13, 1)
-
-[sub_resource type="StandardMaterial3D" id="Window"]
-shading_mode = 0
-albedo_color = Color(0.25, 0.55, 0.5, 1)
-
-[sub_resource type="StandardMaterial3D" id="PavementMark"]
-shading_mode = 0
-albedo_color = Color(0.1, 0.2, 0.2, 1)
-
-[sub_resource type="ShaderMaterial" id="Glow"]
-render_priority = 1
-shader = ExtResource("2_glow")
-shader_parameter/glow_color = Color(0.35, 0.95, 0.86, 0.55)
-
-[sub_resource type="ShaderMaterial" id="Pool"]
-render_priority = 0
-shader = ExtResource("2_glow")
-shader_parameter/glow_color = Color(0.2, 0.8, 0.7, 0.55)
-
-[node name="WindowView" type="Node3D" unique_id=634804620]
-
-[node name="Glass" type="MeshInstance3D" parent="." unique_id=92207054]
-transform = Transform3D(4.03, 0, 0, 0, 1.65, 0, 0, 0, 1, 0, 1.8, -3.1)
+[node name="Glass" type="MeshInstance3D" parent="."]
+transform = Transform3D(2.3, 0, 0, 0, 1.16, 0, 0, 0, 1, 0, 1.5, -2.75)
 material_override = SubResource("Glass")
 cast_shadow = 0
 mesh = SubResource("Quad")
 
-[node name="ExteriorFog" type="MeshInstance3D" parent="." unique_id=1402322041]
-transform = Transform3D(4.03, 0, 0, 0, 1.65, 0, 0, 0, 1, 0, 1.8, -3.12)
+[node name="ExteriorFog" type="MeshInstance3D" parent="."]
+transform = Transform3D(2.3, 0, 0, 0, 1.16, 0, 0, 0, 1, 0, 1.5, -2.77)
 material_override = SubResource("Fog")
 cast_shadow = 0
 mesh = SubResource("Quad")
-
-[node name="Sky" type="MeshInstance3D" parent="." unique_id=1841314974]
-transform = Transform3D(100, 0, 0, 0, 30, 0, 0, 0, 1, 0, 8, -50)
-material_override = SubResource("Sky")
-cast_shadow = 0
-mesh = SubResource("Quad")
-
-[node name="Presence" type="Node3D" parent="." unique_id=26273904]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -40)
-
-[node name="Body" type="MeshInstance3D" parent="Presence" unique_id=141853006]
-transform = Transform3D(8, 0, 0, 0, 10, 0, 0, 0, 3, 0, 10, 0)
-material_override = SubResource("DeepSilhouette")
-mesh = SubResource("PresenceBody")
-
-[node name="Head" type="MeshInstance3D" parent="Presence" unique_id=2077197212]
-transform = Transform3D(3.2, 0, 0, 0, 2.8, 0, 0, 0, 2.5, 0, 15.5, 0)
-material_override = SubResource("DeepSilhouette")
-mesh = SubResource("Box")
-
-[node name="LeftLimb" type="MeshInstance3D" parent="Presence" unique_id=1899161487]
-transform = Transform3D(1.7484083, 2.3770263, 0, -0.4278647, 9.71338, 0, 0, 0, 2, -4.2, 6, 0)
-material_override = SubResource("DeepSilhouette")
-mesh = SubResource("Box")
-
-[node name="RightLimb" type="MeshInstance3D" parent="Presence" unique_id=922764467]
-transform = Transform3D(1.6661133, -1.9866933, 0, 0.33773786, 9.800666, 0, 0, 0, 2, 4.3, 6, 0)
-material_override = SubResource("DeepSilhouette")
-mesh = SubResource("Box")
-
-[node name="DistantBuildingLeft" parent="." unique_id=1842576104 instance=ExtResource("4_building_a")]
-transform = Transform3D(3.6, 0, 0, 0, 3.2, 0, 0, 0, 3.2, -8.5, 0.3, -23)
-
-[node name="building_A_withoutBase" parent="DistantBuildingLeft" index="0" unique_id=1899908528]
-material_override = SubResource("CityMaterial")
-
-[node name="DistantBuildingCenter" parent="." unique_id=316326541 instance=ExtResource("5_building_c")]
-transform = Transform3D(3.2, 0, 0, 0, 3.3, 0, 0, 0, 3.2, -2.8, 0.3, -28)
-
-[node name="building_C_withoutBase" parent="DistantBuildingCenter" index="0" unique_id=523852090]
-material_override = SubResource("CityMaterial")
-
-[node name="DistantBuildingRight" parent="." unique_id=994699139 instance=ExtResource("6_building_e")]
-transform = Transform3D(3, 0, 0, 0, 3.1, 0, 0, 0, 3, 9, 0.3, -26)
-
-[node name="building_E_withoutBase" parent="DistantBuildingRight" index="0" unique_id=1236497418]
-material_override = SubResource("CityMaterial")
-
-[node name="TreeLeft" type="MeshInstance3D" parent="." unique_id=1137749694]
-transform = Transform3D(0.9632857, 0, 0, 0, 1.1848389, 0, 0, 0, 1, -5.4, 3, -21)
-material_override = SubResource("DeepSilhouette")
-mesh = SubResource("Tree")
-
-[node name="TreeLeftCrown" type="MeshInstance3D" parent="." unique_id=864795856]
-transform = Transform3D(1.05, 0, 0, 0, 0.95, 0, 0, 0, 1, -5.4, 4.2, -21)
-material_override = SubResource("DeepSilhouette")
-mesh = SubResource("Tree")
-
-[node name="TreeRight" type="MeshInstance3D" parent="." unique_id=65024627]
-transform = Transform3D(1.4, 0, 0, 0, 1.7, 0, 0, 0, 1, 5.5, 3.2, -22)
-material_override = SubResource("DeepSilhouette")
-mesh = SubResource("Tree")
-
-[node name="TreeRightCrown" type="MeshInstance3D" parent="." unique_id=1338732346]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 4.5, -22)
-material_override = SubResource("DeepSilhouette")
-mesh = SubResource("Tree")
-
-[node name="Road" type="MeshInstance3D" parent="." unique_id=1061298151]
-transform = Transform3D(30, 0, 0, 0, 0.15, 0, 0, 0, 32.5, 0, 0.5, -9.7)
-material_override = SubResource("Road")
-mesh = SubResource("Box")
-
-[node name="StoreBody" type="MeshInstance3D" parent="." unique_id=312334882]
-transform = Transform3D(7.2, 0, 0, 0, 2.45, 0, 0, 0, 1.2, 2.2, 1.8, -14)
-material_override = SubResource("Store")
-mesh = SubResource("Box")
-
-[node name="StoreRoof" type="MeshInstance3D" parent="." unique_id=385973882]
-transform = Transform3D(7.5, 0, 0, 0, 0.18, 0, 0, 0, 1.6, 2.2, 3.05, -13.9)
-material_override = SubResource("DeepSilhouette")
-mesh = SubResource("Box")
-
-[node name="StoreWindows" type="MeshInstance3D" parent="." unique_id=119628293]
-transform = Transform3D(5.5, 0, 0, 0, 0.85, 0, 0, 0, 0.04, 2.2, 1.35, -13.37)
-material_override = SubResource("Window")
-mesh = SubResource("Box")
-
-[node name="StoreWindowDividerLeft" type="MeshInstance3D" parent="." unique_id=292696355]
-transform = Transform3D(0.1, 0, 0, 0, 0.85, 0, 0, 0, 0.04, 0.4, 1.35, -13.33)
-material_override = SubResource("Store")
-mesh = SubResource("Box")
-
-[node name="StoreWindowDividerCenter" type="MeshInstance3D" parent="." unique_id=1319362318]
-transform = Transform3D(0.1, 0, 0, 0, 0.85, 0, 0, 0, 0.04, 2.2, 1.35, -13.33)
-material_override = SubResource("Store")
-mesh = SubResource("Box")
-
-[node name="StoreWindowDividerRight" type="MeshInstance3D" parent="." unique_id=598678611]
-transform = Transform3D(0.1, 0, 0, 0, 0.85, 0, 0, 0, 0.04, 4, 1.35, -13.33)
-material_override = SubResource("Store")
-mesh = SubResource("Box")
-
-[node name="StorefrontSign" type="Label3D" parent="." unique_id=1427685630]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 2.53, -13.3)
-modulate = Color(0.45, 0.8, 0.68, 1)
-text = "RETAIL MART"
-font_size = 75
-outline_size = 0
-
-[node name="RoadMarkLeft" type="MeshInstance3D" parent="." unique_id=837810353]
-transform = Transform3D(1.6, 0, 0, 0, 0.015, 0, 0, 0, 0.055, -2.8, 0.585, -7.3)
-material_override = SubResource("PavementMark")
-mesh = SubResource("Box")
-
-[node name="RoadMarkRight" type="MeshInstance3D" parent="." unique_id=1508725200]
-transform = Transform3D(1.6, 0, 0, 0, 0.015, 0, 0, 0, 0.055, 2, 0.585, -7.3)
-material_override = SubResource("PavementMark")
-mesh = SubResource("Box")
-
-[node name="CarLeft" parent="." unique_id=1807105271 instance=ExtResource("7_car_a")]
-transform = Transform3D(5.33658e-07, 0, 1.7, 0, 1.7, 0, -1.7, 0, 5.33658e-07, -3.2, 0.69, -8.7)
-
-[node name="CarCenter" parent="." unique_id=398092200 instance=ExtResource("8_car_b")]
-transform = Transform3D(5.33658e-07, 0, 1.7, 0, 1.7, 0, -1.7, 0, 5.33658e-07, -0.2, 0.69, -9.2)
-
-[node name="CarRight" parent="." unique_id=552153851 instance=ExtResource("9_car_c")]
-transform = Transform3D(5.33658e-07, 0, 1.7, 0, 1.7, 0, -1.7, 0, 5.33658e-07, 3.1, 0.69, -8.9)
-
-[node name="StreetLampLeft" parent="." unique_id=396213697 instance=ExtResource("10_streetlight")]
-transform = Transform3D(0.33244354, 0, 2.7801943, 0, 2.8, 0, -2.7801943, 0, 0.33244354, -4.36963, 0.23461026, -9.240361)
-
-[node name="StreetLampRight" parent="." unique_id=978907796 instance=ExtResource("10_streetlight")]
-transform = Transform3D(0.20066941, 0, 2.7928, 0, 2.8, 0, -2.7928, 0, 0.20066941, 4.7244387, 0.58, -9.8)
-
-[node name="StreetHaloLeft" type="MeshInstance3D" parent="." unique_id=1344469778]
-transform = Transform3D(1.5, 0, 0, 0, 1.3, 0, 0, 0, 1, -4.55, 3.2, -8.65)
-material_override = SubResource("Glow")
-cast_shadow = 0
-mesh = SubResource("Quad")
-
-[node name="StreetHaloRight" type="MeshInstance3D" parent="." unique_id=932687469]
-transform = Transform3D(1.5, 0, 0, 0, 1.3, 0, 0, 0, 1, 4.45, 3.2, -9.65)
-material_override = SubResource("Glow")
-cast_shadow = 0
-mesh = SubResource("Quad")
-
-[node name="StreetPoolLeft" type="MeshInstance3D" parent="." unique_id=1637540640]
-transform = Transform3D(4.8, 0, 0, 0, 1.3184491e-06, 1, 0, -4.2, 3.1391647e-07, -4.3, 0.585, -8.8)
-material_override = SubResource("Pool")
-cast_shadow = 0
-mesh = SubResource("Quad")
-
-[node name="StreetPoolRight" type="MeshInstance3D" parent="." unique_id=1255443594]
-transform = Transform3D(4.8, 0, 0, 0, 1.3184491e-06, 1, 0, -4.2, 3.1391647e-07, 4.7, 0.585, -9.8)
-material_override = SubResource("Pool")
-cast_shadow = 0
-mesh = SubResource("Quad")
-
-[node name="StreetLightLeft" type="OmniLight3D" parent="." unique_id=138560191]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.982512, 3.0034251, -9.122603)
-light_color = Color(0.35, 0.9, 0.8, 1)
-light_energy = 1.1
-
-[node name="StreetLightRight" type="OmniLight3D" parent="." unique_id=444694671]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2029953, 3.0058055, -9.7747345)
-light_color = Color(0.35, 0.9, 0.8, 1)
-light_energy = 1.1
-
-[editable path="DistantBuildingLeft"]
-[editable path="DistantBuildingCenter"]
-[editable path="DistantBuildingRight"]

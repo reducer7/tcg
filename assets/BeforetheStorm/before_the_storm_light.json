@@ -1,0 +1,46 @@
+{
+ "schema_version": 1,
+ "sky_id": "brush_before_the_storm",
+ "name": "Before the Storm",
+ "source_coordinate_system": {
+  "panorama": "equirectangular 2:1; image centre column = forward; azimuth increases to the right; top row = up",
+  "blender_zup": "X right, Y forward (image centre), Z up",
+  "yup": "X right, Y up, Z forward (image centre). Handedness and panorama start meridian differ per engine; see engine adapter notes"
+ },
+ "light_kind": "sun",
+ "light_disk_visible": false,
+ "light_azimuth_deg": 75,
+ "light_elevation_deg": 16,
+ "direction_to_light_blender_zup": [
+  0.9285,
+  0.2488,
+  0.2756
+ ],
+ "direction_to_light_yup": [
+  0.9285,
+  0.2756,
+  0.2488
+ ],
+ "light_color_space": "sRGB",
+ "light_color": "#FFF4D0",
+ "intensity_value": 0.55,
+ "intensity_unit_or_engine_scale": "relative (1.0 = clear noon sun). Engine adapters map this to their own units",
+ "ambient": {
+  "color_srgb": "#3B4450",
+  "intensity_relative": 0.55,
+  "source": "measured: cosine-weighted upper hemisphere, linear average"
+ },
+ "fog": {
+  "color_srgb": "#7B8079",
+  "source": "measured: 0-3 deg horizon band, linear average"
+ },
+ "exposure_reference": "PNG: Standard view transform, exposure 0. EXR: scene-linear (Rec.709/sRGB primaries), sun disk scaled by hdr factor",
+ "hdr_sun_factor": 16.0,
+ "style": "brush (procedural painted 2D cloud cards over a Blender base sky)",
+ "files": {
+  "png": "before_the_storm_4k.png",
+  "exr": "before_the_storm_4k.exr"
+ },
+ "exr_peak": 0.716,
+ "exr_note": "EXR: scene-linear, 16-bit half, ZIP. No boosted sun disk in this sky (peak 0.72)."
+}

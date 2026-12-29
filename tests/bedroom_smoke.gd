@@ -13,6 +13,11 @@ func _run() -> void:
 	for i in 10:
 		await physics_frame
 
+	var furniture_error := _furniture_error(bedroom, player)
+	if not furniture_error.is_empty():
+		_fail(furniture_error)
+		return
+
 	var start := player.position
 	_key(KEY_W, true)
 	for i in 60:
@@ -30,41 +35,84 @@ func _run() -> void:
 		_fail("Player fell through the floor: %s" % player.position)
 		return
 
-	player.position = Vector3(1.5, 0.86, -1.0)
-	player.velocity = Vector3.ZERO
-	await physics_frame
-	_key(KEY_W, true)
-	for i in 180:
+	# [start, key, axis, expected stop, obstacle]
+	var walks := [
+		[Vector3(0.5, 0.875, -1.5), KEY_W, 2, -2.3, "window"],
+		[Vector3(1.6, 0.875, 0.9), KEY_A, 0, 1.05, "chair"],
+		[Vector3(1.7, 0.875, 0.25), KEY_A, 0, 1.45, "desk"],
+		[Vector3(-2.25, 0.875, 0.2), KEY_W, 2, -0.43, "bed"],
+		[Vector3(-1.43, 0.875, -1.3), KEY_W, 2, -1.98, "bedside table"],
+	]
+	for walk in walks:
+		player.position = walk[0]
+		player.velocity = Vector3.ZERO
 		await physics_frame
-	_key(KEY_W, false)
-	if player.position.z < -2.95 or player.position.z > -2.5:
-		_fail("Player did not stop at the window: %s" % player.position)
-		return
+		_key(walk[1], true)
+		for i in 90:
+			await physics_frame
+		_key(walk[1], false)
+		if absf(player.position[walk[2]] - walk[3]) > 0.08:
+			_fail("Player did not stop at the %s: %s" % [walk[4], player.position])
+			return
 
-	player.position = Vector3(0, 0.86, 2.7)
-	player.velocity = Vector3.ZERO
-	await physics_frame
-	_key(KEY_W, true)
-	for i in 60:
-		await physics_frame
-	_key(KEY_W, false)
-	if player.position.z < 2.45:
-		_fail("Player walked through the relocated chair: %s" % player.position)
-		return
-
-	player.position = Vector3(2.0, 0.86, 0.7)
-	player.velocity = Vector3.ZERO
-	await physics_frame
-	_key(KEY_A, true)
-	for i in 60:
-		await physics_frame
-	_key(KEY_A, false)
-	if player.position.x < 1.3:
-		_fail("Player walked through the relocated desk: %s" % player.position)
-		return
-
-	print("Bedroom movement and collision checks passed.")
+	print("Bedroom scale, movement and collision checks passed.")
 	quit(0)
+
+
+func _furniture_error(bedroom: Node3D, player: CharacterBody3D) -> String:
+	# SCALE.md reference sizes (width, height, depth)
+	var sizes := {
+		"Bed": Vector3(1.0, 0.72, 2.0),
+		"Desk": Vector3(1.4, 0.75, 0.65),
+		"Chair": Vector3(0.6, 0.9, 0.6),
+		"Door": Vector3(0.82, 2.04, 0.04),
+		"Keyboard": Vector3(0.44, 0.03, 0.14),
+	}
+	for object_name in sizes:
+		var size := _bounds(bedroom.get_node(object_name)).size
+		if size.distance_to(sizes[object_name]) > 0.01:
+			return "%s is the wrong size: %s" % [object_name, size]
+	var room_width := _bounds(bedroom.get_node("RightWall")).position.x - _bounds(bedroom.get_node("LeftWall")).end.x
+	var room_depth := _bounds(bedroom.get_node("BackWall")).position.z - _bounds(bedroom.get_node("WindowBelow")).end.z
+	var room := Vector3(room_width, _bounds(bedroom.get_node("Ceiling")).position.y, room_depth)
+	if room.distance_to(Vector3(5.5, 2.5, 5.5)) > 0.01:
+		return "Room is the wrong size: %s" % room
+	if absf(player.get_node("Camera3D").global_position.y - 1.65) > 0.02:
+		return "Eye level is not 1.65 m"
+
+	var models := {"Bed": "BedCollision", "Desk": "DeskCollision", "Chair": "ChairCollision",
+		"Cabinet": "CabinetCollision", "Lamp": "LampCollision"}
+	for model_name in models:
+		var bounds := _bounds(bedroom.get_node(model_name))
+		var collision: CollisionShape3D = bedroom.get_node(models[model_name] + "/Collision")
+		var box := collision.shape as BoxShape3D
+		var collision_bounds: AABB = collision.global_transform * AABB(-box.size / 2.0, box.size)
+		if bounds.position.distance_to(collision_bounds.position) > 0.002 or bounds.size.distance_to(collision_bounds.size) > 0.002:
+			return "Collision does not match %s: %s vs %s" % [model_name, bounds, collision_bounds]
+		if model_name == "Lamp" and not bounds.has_point(bedroom.get_node("LampLight").global_position):
+			return "Lamp light is not aligned with the lamp"
+	var probes := [
+		[Vector3(-2.25, 0.4, -0.4), Vector3(-2.25, 0.4, -1), "BedCollision"],
+		[Vector3(-1.475, 0.3, -1.9), Vector3(-1.475, 0.3, -2.5), "CabinetCollision"],
+		[Vector3(-1.475, 0.75, -1.9), Vector3(-1.475, 0.75, -2.5), "LampCollision"],
+	]
+	for probe in probes:
+		var query := PhysicsRayQueryParameters3D.create(probe[0], probe[1])
+		query.exclude = [player.get_rid()]
+		var hit := bedroom.get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty() or hit["collider"] != bedroom.get_node(probe[2]):
+			return "Physics probe did not hit " + probe[2]
+	return ""
+
+
+func _bounds(node: Node3D) -> AABB:
+	var bounds := AABB()
+	var first := true
+	for part: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var part_bounds: AABB = part.global_transform * part.mesh.get_aabb()
+		bounds = part_bounds if first else bounds.merge(part_bounds)
+		first = false
+	return bounds
 
 
 func _key(code: Key, pressed: bool) -> void:

@@ -15,21 +15,30 @@ The portable Windows editor is installed under
 - **Escape**: release the cursor; **left click**: capture it again.
 - The bedroom and exterior are a visual, walk-only prototype. The PC, door,
   lamp, cards, and marketplace do not interact yet. Music will be added later.
-- The window's distant buildings, trees, fog, glass sheen, and street lighting
-  are in `scenes/window_view.tscn` and use the shaders in `shaders/`.
-  The fog uses exterior depth through the window, leaving the bedroom clear.
+- The window looks across a public road and parking lot to a retail complex,
+  surrounded by forest, bare trees, and a stream. The visual-only
+  exterior is assembled by `scripts/exterior.gd` in `scenes/window_view.tscn`;
+  exterior depth fog and glass use the shaders in `shaders/`. The fog leaves
+  the bedroom clear. The sky uses Rabbit Hole Studio's Before the Storm panorama
+  with a teal tint. The outside is not currently accessible to the player.
 
 The bedroom uses selected models from
 [KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0)
 and the exterior uses selected models from
 [KayKit City Builder Bits](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0),
-both by Kay Lousberg and released under CC0. Their licenses are included with the assets.
+both by Kay Lousberg, and trees and car-park bushes from
+[Ultimate Nature Pack](https://quaternius.itch.io/150-lowpoly-nature-models) by
+Quaternius. All are released under CC0; their licenses are included with the assets.
+See `CREDITS.md` for sources and asset credits.
+The full Quaternius source pack in `assets/quaternius_nature/full` is excluded
+from Godot imports; selected models are copied into `assets/quaternius_nature`.
 
 To run the movement and collision smoke test from PowerShell after importing the
 project in Godot:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --fixed-fps 60 --script res://tests/bedroom_smoke.gd
+& "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/exterior_smoke.gd
 ```
 
 
@@ -116,6 +125,22 @@ https://rgsdev.itch.io/free-3d-modular-low-poly-assets-for-prototyping-by-rgsdev
 Outside:
 https://quaternius.itch.io/150-lowpoly-nature-models
 https://brokenvector.itch.io/low-poly-brick-houses
+rocks
+https://ithappystudios.com/free/inferno-world-free/
+side walk + curb kit
+https://sketchfab.com/3d-models/modular-sidewalk-curb-kit-c762ff5b7d294f36b8349f8ca3662eaa
+https://sketchfab.com/3d-models/curb-sidewalk-walkway-3d-asset-kit-7263c73f719d45adb9e84bb4963d955d
+https://sketchfab.com/3d-models/sidewalks-367535935e694b84a539216b5b474074
+roads
+https://sketchfab.com/3d-models/regular-road-modules-revamped-9d7434d1f22748fe80d80c0c70c09212
+
+supermarket
+https://sketchfab.com/3d-models/ussr-supermarket-34162e071e444e92b7f09003246ae87b
+
+skybox
+https://www.fab.com/listings/6f681b98-97ed-49db-a8fd-3d2642396b26
+
+
 
 
 
