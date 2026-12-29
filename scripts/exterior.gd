@@ -36,6 +36,8 @@ const BEAM_SPREAD := Vector2(1.5, 2.2)
 const BEAM_LEAN := 0.65
 # The imported sedan is approximately 0.94 m long before scaling.
 const CAR_MODEL_SCALE := 4.8
+const BRAND_SIGN := preload("res://scripts/brand_sign.gd")
+const LITTER_PALETTE := preload("res://assets/lowpoly_props/MasterMaterial1px.png")
 
 var _batches: Dictionary = {}
 var _lamp_count := 0
@@ -49,6 +51,7 @@ func _ready() -> void:
 	_build_store()
 	_build_parking()
 	_build_landscape()
+	_build_litter()
 	_finish_batches()
 
 
@@ -221,16 +224,11 @@ func _build_store() -> void:
 	for x in [-48, -42, -36]:
 		_box("StoreTrim", Vector3(x, 1.53, -118.1), Vector3(4.6, 3.07, 0.15))
 		_box("Markings", Vector3(x, 0.06, -122), Vector3(4.8, 0.02, 0.12))
-	var sign := Label3D.new()
+	var sign := BRAND_SIGN.new()
 	sign.name = "StoreSign"
-	sign.text = "RETAIL MART"
-	sign.font_size = 100
-	sign.pixel_size = 0.01667
-	sign.modulate = Color(1.0, 0.9, 0.68)
-	sign.outline_size = 0
-	sign.position = Vector3(0, 6.0, -78.86)
+	sign.position = Vector3(0, 5.45, -78.86)
 	add_child(sign)
-	_box("SignFace", Vector3(0, 6.0, -78.92), Vector3(16, 2.3, 0.04))
+	_box("SignFace", Vector3(0, 6.1, -78.92), Vector3(16, 2.6, 0.04))
 	_lit("LampHalos", Transform3D(Basis.from_scale(Vector3(27, 8, 1)), Vector3(0, 6.0, -78.7)))
 	# One wide spill from under the sign down over the entrance.
 	var spill := MeshInstance3D.new()
@@ -246,6 +244,39 @@ func _build_store() -> void:
 		_lit("LightMotes", spill_motes, Color(0, 0, 0.65, 0))
 	_lit("LampPools", Transform3D(Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3(34, 1, 11)),
 		Vector3(0, 0.21, -75)))
+
+
+func _build_litter() -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = LITTER_PALETTE
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	# [model, x, z, yaw degrees, tipped over]
+	var litter := [
+		["Packaging_01", -1.5, -4.6, 25.0, false],
+		["Drinks_06", -1.05, -4.35, 70.0, true],
+		["Packaging_05", 0.35, -4.4, -30.0, false],
+		["Straw_01", 0.75, -4.2, 55.0, false],
+		["Packaging_02", 1.45, -4.9, 40.0, true],
+		["DrinkLid_01", -0.35, -5.1, 0.0, false],
+		["Drinks_06", 1.0, -6.0, 0.0, false],
+		["Packaging_06", -0.7, -6.3, 15.0, false],
+		["Packet_01", 0.15, -6.8, -65.0, true],
+		["Drinks_06", -2.3, -7.0, 110.0, true],
+		["Packaging_05", 2.2, -6.7, 100.0, false],
+	]
+	for item in litter:
+		var model: Node3D = load("res://assets/lowpoly_props/Mesh_%s.fbx" % item[0]).instantiate()
+		var tilt := Basis(Vector3.BACK, PI / 2.0) if item[4] else Basis.IDENTITY
+		model.basis = Basis(Vector3.UP, deg_to_rad(item[3])) * tilt
+		add_child(model)
+		var bounds := AABB()
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = material
+			var part: AABB = mesh.global_transform * mesh.mesh.get_aabb()
+			bounds = part if bounds.size == Vector3.ZERO else bounds.merge(part)
+		# Rest the lowest point on the footpath or the verge behind it.
+		var ground := 0.12 if item[2] < -5.5 else GROUND_HEIGHT
+		model.position = Vector3(item[1], ground - bounds.position.y, item[2])
 
 
 func _build_parking() -> void:

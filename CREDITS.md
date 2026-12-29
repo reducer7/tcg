@@ -16,10 +16,20 @@
   [Source](https://quaternius.itch.io/150-lowpoly-nature-models);
   [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
   The included license is in `assets/quaternius_nature/License.txt`.
+- **Low poly asset pack (free)**: keyboard, mouse, PC tower, drink can,
+  cardboard boxes and fast food litter. CC0 1.0; see `assets/lowpoly_props/License.txt`. The supplied notes do
+  not name the author or source page (to be added).
 - **Before the Storm**, by Rabbit Hole Studio: painted sky panorama, tinted
   for the exterior. [Source](https://www.fab.com/listings/6f681b98-97ed-49db-a8fd-3d2642396b26).
   The supplied asset notes are in
   `assets/BeforetheStorm/README.txt`.
+- **Tuxedo cat illustration** ("Retro cat in a top hat"), by andsproject on
+  Pixabay: bedroom poster, with its colours flattened to the room's palette.
+  [Source](https://pixabay.com/vectors/tuxedo-cat-cyberpunk-top-hat-7107686/);
+  [Pixabay Content License](https://pixabay.com/service/license-summary/).
+- **Great Vibes** font, by The Great Vibes Project Authors: the script "S" on
+  the store sign. [Source](https://fonts.google.com/specimen/Great+Vibes);
+  SIL Open Font License 1.1, in `assets/fonts/GreatVibes-OFL.txt`.
 
 The remaining exterior site geometry is made for this project.
 

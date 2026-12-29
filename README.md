@@ -12,9 +12,11 @@ The portable Windows editor is installed under
 `%LOCALAPPDATA%\Programs\Godot\4.8-stable`.
 
 - **WASD**: walk; **mouse**: look.
-- **Escape**: release the cursor; **left click**: capture it again.
-- The bedroom and exterior are a visual, walk-only prototype. The PC, door,
-  lamp, cards, and marketplace do not interact yet. Music will be added later.
+- **E**: interact with what you are looking at, or continue/close dialogue.
+- **Escape**: close dialogue, or release the cursor; **left click**: capture it again.
+- The door is the only interaction so far (Phase 1 of
+  `BEDROOM_INTERACTIONS.md`); it stays closed. The PC, posters, window,
+  wardrobe, cards, and marketplace do not interact yet. Music will be added later.
 - The window looks across a public road and parking lot to a retail complex,
   surrounded by forest, bare trees, and a stream. The visual-only
   exterior is assembled by `scripts/exterior.gd` in `scenes/window_view.tscn`;
@@ -33,12 +35,13 @@ See `CREDITS.md` for sources and asset credits.
 The full Quaternius source pack in `assets/quaternius_nature/full` is excluded
 from Godot imports; selected models are copied into `assets/quaternius_nature`.
 
-To run the movement and collision smoke test from PowerShell after importing the
-project in Godot:
+To run the movement, exterior, and interaction smoke tests from PowerShell after
+importing the project in Godot:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --fixed-fps 60 --script res://tests/bedroom_smoke.gd
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/exterior_smoke.gd
+& "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --fixed-fps 60 --script res://tests/interaction_smoke.gd
 ```
 
 

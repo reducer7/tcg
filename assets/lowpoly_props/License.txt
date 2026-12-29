@@ -1,0 +1,4 @@
+Models and palette texture copied from the supplied "lowpolyassetpack_free" kit.
+
+License (from the kit's NOTES.txt): CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/

@@ -60,11 +60,12 @@ The project uses a consistent scale of **1 Godot unit = 1 metre**.
 - Player eye level: 1.65 m
 
 **Furniture**
-- Desk: 1.40 × 0.65 × 0.75 m
+- Desk: 1.80 × 0.65 × 0.75 m (widened by choice from 1.40)
 - Office chair: 0.60 × 0.60 × 0.90 m
 - Single bed: 1.00 × 2.00 × 0.50 m
 - Sideboard: 1.20 × 0.45 × 0.80 m
 - Wall shelf: 0.90 × 0.25 × 0.04 m
+- Built-in wardrobe: 1.80 wide × 2.20 m high, two doors, on the right wall
 
 **Computer**
 - Monitor: 0.61 × 0.20 × 0.48 m including stand
@@ -112,16 +113,18 @@ Sizes are world-space width (X) × depth (Z) × height (Y) in metres.
 | Single bed | 1.25 × 2.91 × 0.78 | 1.00 × 2.00 × 0.72 | 0.72 is the headboard; mattress about 0.5 |
 | Bedside cabinet | 0.65 × 0.65 × 0.65 | 0.45 × 0.45 × 0.55 | no reference; not a sideboard |
 | Table lamp | 0.46 × 0.46 × 0.47 | 0.35 × 0.35 × 0.36 | no reference |
-| Wall shelf with decor | 1.50 × 0.38 × 0.61 | 0.90 × 0.25 × 0.33 | board is 0.08 thick, top at 1.54 |
+| Wall shelf | 1.50 × 0.38 × 0.61 | 0.90 × 0.25 × 0.04 | plain board with brackets and four small boxes, top at 1.54 |
 | Monitor with stand | 0.75 × 0.17 × 0.72 | 0.61 × 0.20 × 0.48 | |
 | Keyboard | 0.58 × 0.20 × 0.04 | 0.44 × 0.14 × 0.03 | |
 | Book set (3 books) | 0.48 × 0.24 × 0.30 | 0.38 × 0.19 × 0.24 | hardcover height |
-| Rug | 2.70 × 1.80 | 1.80 × 1.20 | no reference |
+| Rug | 2.70 × 1.80 | 1.80 × 1.20 | no reference; centred on the desk |
 | Poster | 0.90 × 1.15 | 0.60 × 0.80 | no reference |
 | Window opening (w × h) | 4.2 × 1.8 | 2.4 × 1.2 | sill 0.9, head 2.1 |
 
-- The shelf board and its books are one mesh. A 0.04 board would flatten the
-  books to about 0.12, so the board stays at 0.08.
-- Not in the scene, so not added: sideboard, mouse, PC tower, picture frame
-  (the shelf mesh has a small decorative one) and trading cards.
+- Not in the scene, so not added: sideboard, picture frame and trading cards.
+- The chair is pulled out from the desk and turned 23°. Cardboard boxes are
+  stacked in the window-side right corner and the back-left area.
+- Desk setup added later: desk 1.80 wide, keyboard 0.44 × 0.14 × 0.03, mouse
+  0.065 × 0.12 × 0.038, mouse mat 0.25 × 0.21 × 0.004, PC tower
+  0.22 × 0.45 × 0.45 (on the desk), can 0.065 × 0.065 × 0.10, pencil 0.19 long.
 - Light colours and energies are unchanged; light positions moved with the room.

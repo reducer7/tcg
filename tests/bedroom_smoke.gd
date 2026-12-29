@@ -38,8 +38,7 @@ func _run() -> void:
 	# [start, key, axis, expected stop, obstacle]
 	var walks := [
 		[Vector3(0.5, 0.875, -1.5), KEY_W, 2, -2.3, "window"],
-		[Vector3(1.6, 0.875, 0.9), KEY_A, 0, 1.05, "chair"],
-		[Vector3(1.7, 0.875, 0.25), KEY_A, 0, 1.45, "desk"],
+		[Vector3(2.2, 0.875, 0.25), KEY_A, 0, 1.65, "desk"],
 		[Vector3(-2.25, 0.875, 0.2), KEY_W, 2, -0.43, "bed"],
 		[Vector3(-1.43, 0.875, -1.3), KEY_W, 2, -1.98, "bedside table"],
 	]
@@ -63,10 +62,13 @@ func _furniture_error(bedroom: Node3D, player: CharacterBody3D) -> String:
 	# SCALE.md reference sizes (width, height, depth)
 	var sizes := {
 		"Bed": Vector3(1.0, 0.72, 2.0),
-		"Desk": Vector3(1.4, 0.75, 0.65),
-		"Chair": Vector3(0.6, 0.9, 0.6),
+		"Desk": Vector3(1.8, 0.75, 0.65),
+		"Chair": Vector3(0.787, 0.9, 0.787), # 0.6 x 0.6 turned 23 degrees
 		"Door": Vector3(0.82, 2.04, 0.04),
+		"Wardrobe": Vector3(0.07, 2.2, 1.8),
 		"Keyboard": Vector3(0.44, 0.03, 0.14),
+		"Mouse": Vector3(0.065, 0.038, 0.12),
+		"PCTower": Vector3(0.22, 0.45, 0.45),
 	}
 	for object_name in sizes:
 		var size := _bounds(bedroom.get_node(object_name)).size
@@ -93,6 +95,7 @@ func _furniture_error(bedroom: Node3D, player: CharacterBody3D) -> String:
 			return "Lamp light is not aligned with the lamp"
 	var probes := [
 		[Vector3(-2.25, 0.4, -0.4), Vector3(-2.25, 0.4, -1), "BedCollision"],
+		[Vector3(1.4, 0.45, 1.25), Vector3(0.45, 0.45, 1.25), "ChairCollision"],
 		[Vector3(-1.475, 0.3, -1.9), Vector3(-1.475, 0.3, -2.5), "CabinetCollision"],
 		[Vector3(-1.475, 0.75, -1.9), Vector3(-1.475, 0.75, -2.5), "LampCollision"],
 	]
