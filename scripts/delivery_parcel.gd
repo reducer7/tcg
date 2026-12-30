@@ -85,6 +85,18 @@ func _open() -> void:
 	delivery.parcel_viewer.set_menu(false)
 	await delivery.parcel_viewer.set_lid(true).finished
 	delivery.booster_viewer.chosen.connect(decide)
+	delivery.booster_viewer.open_requested.connect(_unpack)
+	_lift()
+
+
+## Opens the pack in hand there and then.
+func _unpack(order: PackOpener.Order) -> void:
+	if _stage != Stage.PACK:
+		return
+	_stage = Stage.BUSY
+	packs.remove_at(_index)
+	await delivery.booster_viewer.unpack(order)
+	delivery.parcel_viewer.set_packs(packs)
 	_lift()
 
 
@@ -120,6 +132,7 @@ func _stow(keep: bool) -> void:
 
 func _finish() -> void:
 	delivery.booster_viewer.chosen.disconnect(decide)
+	delivery.booster_viewer.open_requested.disconnect(_unpack)
 	if packs.is_empty():
 		await delivery.parcel_viewer.destroy().finished
 	else:

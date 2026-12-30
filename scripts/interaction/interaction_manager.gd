@@ -8,6 +8,8 @@ enum State { WALKING, INSPECTING, SEATED, DIALOGUE, HIDING, BROWSING, CHOOSING, 
 @export var detector: InteractionDetector
 @export var ui: InteractionUI
 @export var camera_controller: CameraController
+## While a booster pack is being opened, keys only move it along.
+@export var opener: PackOpener
 
 var state := State.WALKING
 var _targeted: Interactable
@@ -42,6 +44,11 @@ func _input(event: InputEvent) -> void:
 			_use()
 		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if opener and opener.is_running():
+		if event.physical_keycode == KEY_E:
+			opener.advance()
+		get_viewport().set_input_as_handled()
 		return
 	if event.physical_keycode == KEY_E:
 		_use()

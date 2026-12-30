@@ -24,6 +24,7 @@ const STACK_SHOWN := 8
 
 var _packs: Array[PackedScene] = []
 var _meshes := {}
+var _instances: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -33,12 +34,58 @@ func _ready() -> void:
 
 
 func store(pack: PackedScene) -> void:
+	_packs.append(pack)
+	_place(pack, count(pack) - 1)
+
+
+## Takes one of these packs off the shelf, the rest of its stack moving up.
+func remove(pack: PackedScene) -> void:
+	var index := _packs.rfind(pack)
+	if index < 0:
+		return
+	_packs.remove_at(index)
+	for instance in _instances:
+		instance.free()
+	_instances.clear()
+	var placed := {}
+	for kept in _packs:
+		_place(kept, placed.get(kept, 0))
+		placed[kept] = placed.get(kept, 0) + 1
+
+
+## The nearest pack under this point on the camera's screen, or null.
+func pick(camera: Camera3D, point: Vector2) -> MeshInstance3D:
+	var origin := camera.project_ray_origin(point)
+	var direction := camera.project_ray_normal(point)
+	var found: MeshInstance3D = null
+	var nearest := INF
+	for instance in _instances:
+		# Where it rests, so that raising it under the mouse does not lose it.
+		var at := global_transform * Transform3D(instance.basis, instance.get_meta("rest"))
+		var inverse := at.affine_inverse()
+		var hit: Variant = instance.mesh.get_aabb().intersects_ray(inverse * origin, inverse.basis * direction)
+		if hit != null and origin.distance_to(at * (hit as Vector3)) < nearest:
+			nearest = origin.distance_to(at * (hit as Vector3))
+			found = instance
+	return found
+
+
+## The front pack of each stack, in the order they were first stored.
+func get_front_packs() -> Array[MeshInstance3D]:
+	var fronts: Array[MeshInstance3D] = []
+	var seen := []
+	for instance in _instances:
+		if instance.get_meta("pack") not in seen:
+			seen.append(instance.get_meta("pack"))
+			fronts.append(instance)
+	return fronts
+
+
+func _place(pack: PackedScene, behind: int) -> void:
 	var slot := finishes.find(pack)
 	if slot < 0:
 		finishes.append(pack)
 		slot = finishes.size() - 1
-	var behind := count(pack)
-	_packs.append(pack)
 
 	if not _meshes.has(pack):
 		_meshes[pack] = bake(pack, self)
@@ -51,7 +98,10 @@ func store(pack: PackedScene) -> void:
 			(1 - box) * BOX_SPACING + side * SLOT_OFFSET)
 	instance.position += STACK_STEP * mini(behind, STACK_SHOWN - 1)
 	instance.rotation.y = PI / 2.0
+	instance.set_meta("pack", pack)
+	instance.set_meta("rest", instance.position)
 	add_child(instance)
+	_instances.append(instance)
 
 
 func count(pack: PackedScene = null) -> int:

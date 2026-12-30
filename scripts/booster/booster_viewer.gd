@@ -14,30 +14,87 @@ const STYLES := {
 	"Noir": CardData.Finish.DEEP_BLACK,
 }
 
+## One of the ways of opening the pack was picked.
+signal open_requested(order: PackOpener.Order)
+
+@export var opener: PackOpener
+
 var _view: SubViewport
 var _picture: TextureRect
 var _pivot: Node3D
+var _pack: PackedScene
+var _openers: VBoxContainer
 
 
 func _ready() -> void:
 	super()
 	_card.hide()
 	_build_view()
+	_build_openers()
 	visibility_changed.connect(func() -> void:
 		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED)
 
 
 ## from is where the pack is on screen before it is picked up. count says which
-## of several it is.
-func open_pack(pack: PackedScene, from: Rect2, count := "") -> void:
+## of several it is. An owned pack is already in the collection, so can only be
+## put back or opened.
+func open_pack(pack: PackedScene, from: Rect2, count := "", owned := false) -> void:
+	_pack = pack
 	for old in _pivot.get_children():
 		old.free()
 	var model: Node3D = pack.instantiate()
 	_pivot.add_child(model)
 	var finish: String = model.get("finish_name")
 	_present(CardStyle.of(STYLES.get(finish, CardData.Finish.STANDARD)), from,
-			"New booster%s: %s" % [" (%s)" % count if count else "", finish], "")
+			"%s booster%s: %s" % ["Your" if owned else "New", " (%s)" % count if count else "", finish], "")
 	offer_choice("pack")
+	_buttons.get_node("Keep").visible = not owned
+	_buttons.get_node("Drop").text = "Put back" if owned else "Drop"
+	_hint.text = "Click the pack to flip it    |    [1] [2] [3] open    |    " \
+			+ ("[E] or [Esc] put back" if owned else "[E] add to collection    |    [Esc] drop")
+
+
+## Opens the pack on show, taking its place on screen. Finishes once every card
+## has been seen.
+func unpack(order: PackOpener.Order) -> void:
+	for tween in [_tween, _flip_tween]:
+		if tween:
+			tween.kill()
+	hide()
+	set_process(false)
+	await opener.open(_pack, order)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var order := [KEY_1, KEY_2, KEY_3].find(event.physical_keycode)
+		if order >= 0 and is_presented():
+			get_viewport().set_input_as_handled()
+			open_requested.emit(order)
+
+
+func _build_openers() -> void:
+	_openers = VBoxContainer.new()
+	_openers.name = "Openers"
+	_openers.add_theme_constant_override("separation", 14)
+	_openers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_labels.add_child(_openers)
+	_openers.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_openers.offset_left = -276.0
+	_openers.offset_right = -36.0
+	_openers.offset_top = -80.0
+	_openers.offset_bottom = 80.0
+	for choice in [["Shuffle", "Shuffle open  [1]", PackOpener.Order.SHUFFLE],
+			["AsPacked", "Open  [2]", PackOpener.Order.AS_PACKED],
+			["Reverse", "Reverse open  [3]", PackOpener.Order.REVERSE]]:
+		var button := Button.new()
+		button.name = choice[0]
+		button.text = choice[1]
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void:
+			if is_presented():
+				open_requested.emit(choice[2]))
+		_openers.add_child(button)
 
 
 func _build_view() -> void:

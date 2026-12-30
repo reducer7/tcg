@@ -16,6 +16,7 @@ const GLOW_SHADER := preload("res://shaders/pickup_glow.gdshader")
 ## Whether putting the pack away adds it to the collection, rather than dropping it.
 var keep := false
 
+var _opened := false
 var _manager: InteractionManager
 var _mouse_mode := Input.MOUSE_MODE_CAPTURED
 var _glow: MeshInstance3D
@@ -73,21 +74,30 @@ func take_up() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	viewer.open_pack(pack, from)
 	viewer.chosen.connect(decide)
+	viewer.open_requested.connect(_unpack)
 
 
 func put_away() -> void:
 	viewer.chosen.disconnect(decide)
+	viewer.open_requested.disconnect(_unpack)
 	viewer.close()
 	hud.show()
 	Input.mouse_mode = _mouse_mode
-	if not keep:
+	if not keep and not _opened:
 		show()
 		return
-	shelf.store(pack)
+	if keep:
+		shelf.store(pack)
 	enabled = false
 	queue_free()
 
 
 func decide(add: bool) -> void:
 	keep = add
+	_manager.end_interaction()
+
+
+func _unpack(order: PackOpener.Order) -> void:
+	_opened = true
+	await viewer.unpack(order)
 	_manager.end_interaction()

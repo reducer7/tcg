@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/booster/pack_opener.gd" id="1_opener"]
+[ext_resource type="Theme" path="res://scenes/holo_desktop_theme.tres" id="2_theme"]
+
+[node name="PackOpener" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1_opener")
+
+[node name="Root" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.015, 0.005, 0.035, 0.9)
+
+[node name="Cards" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Sleeve" type="TextureRect" parent="Root"]
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Top" type="TextureRect" parent="Root"]
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Slash" type="ColorRect" parent="Root"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.95, 0.98, 1, 1)
+
+[node name="Title" type="Label" parent="Root"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 24.0
+offset_right = 700.0
+offset_bottom = 68.0
+theme_type_variation = &"Heading"
+
+[node name="Hint" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"Muted"
+horizontal_alignment = 1

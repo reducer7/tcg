@@ -204,17 +204,18 @@ func _check_parcel(bedroom: Node3D, player: CharacterBody3D, manager: Interactio
 		_fail("Dropping did not put the parcel back")
 		return false
 
-	# Keep every pack but the second, which goes back in the box.
-	if not await _open_parcel(manager, delivery, [KEY_E, KEY_ESCAPE, KEY_E, KEY_E, KEY_E]):
+	# Keep the first, third and fourth packs, drop the second back in the box and
+	# open the last.
+	if not await _open_parcel(manager, delivery, [KEY_E, KEY_ESCAPE, KEY_E, KEY_E, KEY_3]):
 		return false
-	if shelf.count() != stored + 4 or parcel.packs.size() != 1 or not parcel.visible:
-		_fail("Opening did not keep four packs and leave one in the parcel")
+	if shelf.count() != stored + 3 or parcel.packs.size() != 1 or not parcel.visible:
+		_fail("Opening did not keep three packs, use one and leave one in the parcel")
 		return false
 
 	if not await _open_parcel(manager, delivery, [KEY_E]):
 		return false
 	await process_frame
-	if shelf.count() != stored + 5 or contents.get_child_count() != 0 or delivery.has_boosters() \
+	if shelf.count() != stored + 4 or contents.get_child_count() != 0 or delivery.has_boosters() \
 			or delivery.parcel_viewer.visible or delivery.booster_viewer.visible:
 		_fail("The emptied parcel was not destroyed")
 		return false
@@ -235,6 +236,10 @@ func _open_parcel(manager: InteractionManager, delivery: Delivery, answers: Arra
 			_fail("A pack was not lifted out of the parcel")
 			return false
 		await _tap(answer)
+		if manager.opener.is_running():
+			var binder: CardBinder = delivery.get_parent().get_node("CardBinder")
+			if not await _finish_opening(manager, binder.viewer):
+				return false
 	for i in 300:
 		if manager.state == InteractionManager.State.WALKING:
 			return true
@@ -321,15 +326,78 @@ func _check_boosters(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 	await _aim(player, Vector3(-1.4, 0.875, -0.6), Vector3(-2.62, 1.62, -1.61))
 	await _tap(KEY_E)
 	await _wait_for_camera()
-	if manager.state != InteractionManager.State.INSPECTING:
+	if manager.state != InteractionManager.State.BROWSING:
 		_fail("The booster shelf did not open a close-up")
 		return false
+
+	# Clicking a pack takes that one out, and E puts it back.
+	var camera: Camera3D = bedroom.get_node("CameraController").camera
+	var fronts := shelf.get_front_packs()
+	for pack in [fronts[0], fronts[4]]:
+		await _click_at(camera.unproject_position(pack.global_position))
+		await create_timer(CardViewer.OPEN_TIME + 0.2).timeout
+		if not viewer.is_presented() or pack.visible or viewer.get_node("Root/Labels/Buttons/Keep").visible:
+			_fail("Clicking a pack on the shelf did not take it out")
+			return false
+		if viewer.get("_pack") != pack.get_meta("pack"):
+			_fail("The wrong pack was taken off the shelf")
+			return false
+		await _tap(KEY_E)
+		await create_timer(CardViewer.CLOSE_TIME + 0.2).timeout
+		if viewer.visible or not pack.visible or manager.state != InteractionManager.State.BROWSING:
+			_fail("The pack was not put back on the shelf")
+			return false
+
+	var opener: PackOpener = manager.opener
+	var packed := opener.get_contents()
+	var shuffled := opener.arrange(packed, PackOpener.Order.SHUFFLE)
+	var reversed := opener.arrange(packed, PackOpener.Order.REVERSE)
+	var standards := packed.filter(func(card: CardData) -> bool: return card.finish == CardData.Finish.STANDARD)
+	if packed.size() != CardData.Finish.size() + 1 or standards.size() != 2:
+		_fail("A pack did not hold two standards and one of each other finish")
+		return false
+	if shuffled[0] != packed[2] or shuffled[-2] != packed[0] or shuffled[-1] != packed[1] \
+			or reversed[0] != packed[-1] or opener.arrange(packed, PackOpener.Order.AS_PACKED) != packed:
+		_fail("The opening orders were wrong")
+		return false
+
+	# Opening takes the pack off the shelf and every card into the binder.
+	var binder: CardBinder = bedroom.get_node("CardBinder")
+	var cards := binder.cards.size()
+	var packs := shelf.count()
+	await _click_at(camera.unproject_position(shelf.get_front_packs()[0].global_position))
+	await create_timer(CardViewer.OPEN_TIME + 0.2).timeout
+	await _click_at(viewer.get_node("Root/Labels/Openers/Shuffle").get_global_rect().get_center())
+	if not opener.is_running() or viewer.visible:
+		_fail("The pack did not start to open")
+		return false
+	if not await _finish_opening(manager, binder.viewer):
+		return false
+	if shelf.count() != packs - 1 or binder.cards.size() != cards + packed.size() \
+			or manager.state != InteractionManager.State.BROWSING or opener.visible or binder.viewer.visible:
+		_fail("Opening a pack did not add its cards and use it up")
+		return false
+
 	await _tap(KEY_E)
 	await _wait_for_camera()
 	if manager.state != InteractionManager.State.WALKING:
 		_fail("Did not back out of the booster shelf")
 		return false
 	return true
+
+
+## Goes through every card of the pack being opened. Escape cannot refuse them.
+func _finish_opening(manager: InteractionManager, viewer: CardViewer) -> bool:
+	await _tap(KEY_ESCAPE)
+	for i in 6000:
+		if not manager.opener.is_running():
+			return true
+		if viewer.is_presented():
+			await _tap(KEY_E)
+		else:
+			await physics_frame
+	_fail("The pack never finished opening")
+	return false
 
 
 func _check_cards(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:

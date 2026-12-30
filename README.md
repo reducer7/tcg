@@ -56,16 +56,24 @@ The portable Windows editor is installed under
   collision layer and set it as that node's `hidden_card`. The collection is not
   saved between runs.
 - **Booster packs**: kept in three open boxes on the wall shelf; aim at them and
-  press **E** ("Check boxes") for a close-up. A loose pack on the desk can be
-  picked up, which holds it up like a card (`BoosterViewer`,
+  press **E** ("Check boxes") for a close-up, then click any pack you can see to
+  take it out (**Put back**, **E** or **Esc** returns it). A loose pack on the
+  desk can be picked up, which holds it up like a card (`BoosterViewer`,
   `scripts/booster/booster_viewer.gd`): click it to flip it, then **Add to
   Collection** (or **E**) to send it to the shelf, or **Drop** (or **Esc**) to
   leave it where it was. The `BoosterShelf` node
   (`scripts/booster/booster_shelf.gd`) starts with one of each finish for
   testing (`starting_packs`), and each pickup is a `BoosterPickup`
   (`scripts/booster/booster_pickup.gd`) with its `pack` scene. The finishes are
-  in `assets/ours/packs`. Packs are not saved between runs and cannot be opened
-  yet.
+  in `assets/ours/packs`. Packs are not saved between runs.
+- **Opening packs**: whenever a pack is held up (from the shelf, the desk or a
+  parcel), choose **Shuffle open** (**1**: the front two cards go to the back),
+  **Open** (**2**: as packed) or **Reverse open** (**3**: back card first). The
+  top is sliced off, the cards are drawn out face down, the sleeve is destroyed
+  and each card is turned over (click or **E** for the next). There is no
+  backing out; every card goes into the binder. For now every pack holds the
+  same 17 Void Drakes (`PackOpener`, `scripts/booster/pack_opener.gd`): two
+  Standard, then one of each other finish, ending on Deep black.
 - **Trade boxes**: two open boxes by the door, with handwritten "Buys" and
   "Selling" notes (`assets/ours/trade_box.tscn`).
 - **Deliveries**: sleeping puts both boxes outside the door (`Delivery`,

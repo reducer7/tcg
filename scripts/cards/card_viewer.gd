@@ -15,6 +15,10 @@ const HEIGHT := 0.8
 const TILT := Vector2(0.32, 0.24)
 
 var flipped := false
+## Any click asks to move on, instead of flipping the card.
+var click_advances := false
+## How far the card turns on the way out.
+var _turns := TAU
 ## 0 is in the sleeve, 1 is fully presented.
 var _progress := 0.0
 var _flip := 0.0
@@ -47,10 +51,13 @@ func _ready() -> void:
 	set_process(false)
 
 
-## from is where the card is on screen before it is taken out.
-func open(card: CardData, from: Rect2, title := "", hint := "") -> void:
+## from is where the card is on screen before it is taken out. A turn of PI
+## brings out a card which was face down.
+func open(card: CardData, from: Rect2, title := "", hint := "", turns := TAU) -> void:
 	card.apply(_material)
 	_present(CardStyle.of(card.finish), from, title if title else card.get_label(), hint)
+	_turns = turns
+	_layout()
 
 
 func _present(style: Dictionary, from: Rect2, title: String, hint: String) -> void:
@@ -61,6 +68,7 @@ func _present(style: Dictionary, from: Rect2, title: String, hint: String) -> vo
 	_choosing = false
 	_buttons.hide()
 	_from = from
+	_turns = TAU
 	_closing = false
 	flipped = false
 	_flip = 0.0
@@ -179,7 +187,9 @@ func _on_gui_input(event: InputEvent) -> void:
 		return
 	if not is_presented():
 		return
-	if get_card_rect().has_point(event.position):
+	if click_advances:
+		close_requested.emit()
+	elif get_card_rect().has_point(event.position):
 		flip()
 	elif not _choosing:
 		close_requested.emit()
@@ -222,8 +232,8 @@ func _layout() -> void:
 	var rect := get_card_rect()
 	var bob := Vector2(0.0, sin(_time * 1.6) * 5.0) * _progress
 	var center := _from.get_center().lerp(rect.get_center(), _progress) + bob
-	# A full turn on the way out; it slides straight back.
-	var spin := 0.0 if _closing else (1.0 - _progress) * TAU
+	# It turns on the way out; it slides straight back.
+	var spin := 0.0 if _closing else (1.0 - _progress) * _turns
 	_card.size = rect.size * 1.6
 	_card.position = center - _card.size / 2.0
 	_card.pivot_offset = _card.size / 2.0
