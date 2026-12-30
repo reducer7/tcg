@@ -58,15 +58,6 @@ func count(pack: PackedScene = null) -> int:
 	return _packs.size() if pack == null else _packs.count(pack)
 
 
-## Stores a picked-up pack and returns the name of its finish.
-func store_and_name(pack: PackedScene) -> String:
-	store(pack)
-	var sample: Node = pack.instantiate()
-	var finish: String = sample.get("finish_name")
-	sample.free()
-	return finish
-
-
 ## Merges a pack's many foil and crimp nodes into one mesh, a surface per
 ## material, so that a shelf full of them stays cheap to draw.
 static func bake(pack: PackedScene, parent: Node) -> ArrayMesh:

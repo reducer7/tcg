@@ -61,6 +61,9 @@
 [ext_resource type="PackedScene" path="res://assets/ours/trade_box.tscn" id="61_tradebox"]
 [ext_resource type="Script" path="res://scripts/interaction/door_interactable.gd" id="62_door"]
 [ext_resource type="PackedScene" path="res://assets/ours/hallway.tscn" id="63_hallway"]
+[ext_resource type="Script" path="res://scripts/delivery.gd" id="64_delivery"]
+[ext_resource type="Script" path="res://scripts/booster/booster_viewer.gd" id="65_boosterviewer"]
+[ext_resource type="PackedScene" path="res://scenes/parcel_viewer.tscn" id="66_parcelviewer"]
 
 [sub_resource type="ShaderMaterial" id="DayFloat"]
 shader = ExtResource("48_float")
@@ -784,11 +787,13 @@ light_cull_mask = 4294967293
 light_energy = 0.7
 omni_range = 1.1
 
-[node name="BoosterPickup" type="Area3D" parent="." node_paths=PackedStringArray("shelf")]
+[node name="BoosterPickup" type="Area3D" parent="." node_paths=PackedStringArray("shelf", "viewer", "hud")]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.388, 0.754, 0.575)
 script = ExtResource("54_boosterpickup")
 pack = ExtResource("57_holo")
 shelf = NodePath("../BoosterShelf")
+viewer = NodePath("../BoosterViewer")
+hud = NodePath("../HUD")
 
 [node name="CornerBox1" parent="." instance=ExtResource("20_box")]
 transform = Transform3D(1.7291, 0, 0.11161, 0, 5.5271, 0, -0.12091, 0, 1.5961, 2.45, -0.82633, -2.47)
@@ -834,6 +839,35 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0, 2.57)
 
 [node name="Text" parent="SellingBox/Note" index="2"]
 text = "Selling"
+
+[node name="Delivery" type="Node" parent="." node_paths=PackedStringArray("buys_box", "selling_box", "buys_doorstep", "selling_doorstep", "doorstep_light", "parcel_viewer", "booster_viewer", "shelf", "hud")]
+script = ExtResource("64_delivery")
+doorstep_light = NodePath("DoorstepLight")
+buys_box = NodePath("../BuysBox/Box")
+selling_box = NodePath("../SellingBox/Box")
+buys_doorstep = NodePath("BuysDoorstep")
+selling_doorstep = NodePath("SellingDoorstep")
+test_sale = ExtResource("55_standard")
+packs_on_order = Array[PackedScene]([ExtResource("55_standard"), ExtResource("56_light"), ExtResource("57_holo"), ExtResource("58_pastel"), ExtResource("59_rare")])
+parcel_viewer = NodePath("../ParcelViewer")
+booster_viewer = NodePath("../BoosterViewer")
+shelf = NodePath("../BoosterShelf")
+hud = NodePath("../HUD")
+
+[node name="BuysDoorstep" type="Marker3D" parent="Delivery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.31, 0, 3.48)
+
+[node name="SellingDoorstep" type="Marker3D" parent="Delivery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.89, 0, 3.48)
+
+[node name="DoorstepLight" type="SpotLight3D" parent="Delivery"]
+transform = Transform3D(-1, 0, 0, 0, 0.433, 0.901, 0, 0.901, -0.433, 2.1, 0.95, 2.99)
+visible = false
+light_color = Color(0.85, 0.95, 1, 1)
+light_energy = 2.5
+light_cull_mask = 2
+spot_range = 1.6
+spot_angle = 55.0
 
 [node name="TradeLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.16, 1.2, 2.1)
@@ -1148,6 +1182,11 @@ wallet = NodePath("../HUD/Cash")
 
 [node name="CardViewer" parent="." instance=ExtResource("39_viewer")]
 
+[node name="BoosterViewer" parent="." instance=ExtResource("39_viewer")]
+script = ExtResource("65_boosterviewer")
+
+[node name="ParcelViewer" parent="." instance=ExtResource("66_parcelviewer")]
+
 [node name="CardBinder" parent="." node_paths=PackedStringArray("viewer") instance=ExtResource("41_binder")]
 viewer = NodePath("../CardViewer")
 
@@ -1293,15 +1332,20 @@ prompt = "Close wardrobe"
 [node name="Shape" type="CollisionShape3D" parent="Wardrobe/HingeNear/DoorNearInteraction"]
 shape = SubResource("WardrobeDoorArea")
 
-[node name="HidingSpot" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target", "wardrobe")]
+[node name="HidingSpot" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target", "wardrobe", "player", "step_out")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.02, 1.5, -0.3)
 script = ExtResource("36_hide")
 fov = 75.0
 inspection_target = NodePath("Viewpoint")
 wardrobe = NodePath("../WardrobeInteraction")
+player = NodePath("../Player")
+step_out = NodePath("StepOut")
 
 [node name="Viewpoint" type="Marker3D" parent="HidingSpot"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[node name="StepOut" type="Marker3D" parent="HidingSpot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.02, -0.625, 0)
 
 [node name="BedInteraction" type="Area3D" parent="." node_paths=PackedStringArray("sleep_spot", "hiding_spot")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.23, 0.38, -1.73)
@@ -1313,7 +1357,11 @@ hiding_spot = NodePath("../BedHidingSpot")
 [node name="Shape" type="CollisionShape3D" parent="BedInteraction"]
 shape = SubResource("BedArea")
 
-[node name="SleepSpot" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target", "lying_view", "calendar", "hud")]
+[node name="SleepSpot" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target", "lying_view", "calendar", "hud", "delivery", "door", "room_lights", "world")]
+delivery = NodePath("../Delivery")
+door = NodePath("../Door/DoorInteraction")
+room_lights = [NodePath("../LampLight"), NodePath("../DeskLight"), NodePath("../BoosterShelf/Light"), NodePath("../TradeLight"), NodePath("../MonitorLight")]
+world = NodePath("../WorldEnvironment")
 script = ExtResource("52_sleep")
 fov = 70.0
 inspection_target = NodePath("Sitting")

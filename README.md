@@ -19,11 +19,14 @@ The portable Windows editor is installed under
   and in the binder, where clicks work what is on screen.
 - **Wardrobe**: once it is open, look inside and press **E** to hide, or look at
   a door to close it. While hidden you can look around a little; **E** or
-  **Escape** gets you out.
+  **Escape** opens the doors and steps you out, facing into the room.
 - **Bed**: look at it and press **E** for a choice; **Cancel** or **Escape**
   closes it. **Sleep** lies you down, closes your eyes and starts the next day
-  once you are up again; it cannot be interrupted. **Hide** gets you under the
-  bed, and **E** or **Escape** gets you back out.
+  once you are up again; it cannot be interrupted. It first warns you if
+  boosters are still in the buys box (they may be stolen) or the front door is
+  open, though nothing is stolen yet. The room lights drop to 20% after the
+  first blink and come back on waking. **Hide** gets you under the bed, and
+  **E** or **Escape** gets you back out.
 - **Computer**: press **E** to sit down at the desktop. Use the mouse (or Tab,
   the arrows and Enter) to open an app. **Escape** returns to Home and then
   stands you up, as does the **Stand up** button.
@@ -45,31 +48,46 @@ The portable Windows editor is installed under
 - **Card pickups**: cards are lying on the side table and the desk, and their
   edge glows while the crosshair is on them. **Left click** or press **E** to
   pick one up and look at it. A third is found by searching the small box (**E**
-  on "Check boxes"). Clicking away, **E** or **Escape** files a card in the
-  binder. Each is a `CardPickup` node under `CardPickups` in
+  on "Check boxes"). A card is then held up: click it to flip it, then **Add to
+  Collection** (or **E**) to file it in the binder, or **Drop** (or **Escape**)
+  to leave it where it was. Each is a `CardPickup` node under `CardPickups` in
   `scenes/bedroom.tscn`, with its own `CardData`, which can also give a region of
   a shared image. To stash one in something with dialogue, hide it, clear its
   collision layer and set it as that node's `hidden_card`. The collection is not
   saved between runs.
 - **Booster packs**: kept in three open boxes on the wall shelf; aim at them and
   press **E** ("Check boxes") for a close-up. A loose pack on the desk can be
-  picked up, which sends it to the shelf. The `BoosterShelf` node
+  picked up, which holds it up like a card (`BoosterViewer`,
+  `scripts/booster/booster_viewer.gd`): click it to flip it, then **Add to
+  Collection** (or **E**) to send it to the shelf, or **Drop** (or **Esc**) to
+  leave it where it was. The `BoosterShelf` node
   (`scripts/booster/booster_shelf.gd`) starts with one of each finish for
   testing (`starting_packs`), and each pickup is a `BoosterPickup`
   (`scripts/booster/booster_pickup.gd`) with its `pack` scene. The finishes are
   in `assets/ours/packs`. Packs are not saved between runs and cannot be opened
   yet.
 - **Trade boxes**: two open boxes by the door, with handwritten "Buys" and
-  "Selling" notes (`assets/ours/trade_box.tscn`). They do nothing yet.
+  "Selling" notes (`assets/ours/trade_box.tscn`).
+- **Deliveries**: sleeping puts both boxes outside the door (`Delivery`,
+  `scripts/delivery.gd`). The selling box is emptied, and up to five of the
+  `packs_on_order` arrive in a parcel in the buys box; any more wait for the
+  next night. Open the door and press **E** on either box to bring both in. For
+  testing, five packs are on order and a booster is in the selling box. Nothing
+  can be bought or sold yet.
+- **Parcels**: pick one up from the buys box, then **Open** (or **E**) or
+  **Drop** (or **Esc**). Opening lifts the packs out one at a time: **Add to
+  Collection** sends one to the shelf and **Drop** returns it to the parcel. An
+  emptied parcel is destroyed; otherwise it goes back in the buys box.
 - **Day start**: "Monday, Day 1" fades in and out in the middle of the screen,
-  swaying like the cash, whenever a day starts (`scripts/day_announcement.gd`).
+  swaying and shimmering like foil, whenever a day starts
+  (`scripts/day_announcement.gd`).
   The HUD, crosshair and prompts are hidden and interaction is paused for those
   four seconds; walking and looking still work.
 - **Desk calendar**: on top of the PC, showing the weekday and day number. The
   game starts on `MON 1`, with a seven-day week. Set `day` on `DeskCalendar`
   (`scripts/desk_calendar.gd`) to change it, which announces the new day;
   sleeping adds a day. It is not saved between runs, and there are no years.
-- **Cash**: floating text top right, swaying like the cards, in whole dollars,
+- **Cash**: floating foil text top right, swaying like the cards, in whole dollars,
   starting at $37. It is hidden
     along with the controls line at the computer and in the card screens; the
     terminal shows the same amount as **Funds** in its header. Set
@@ -85,8 +103,10 @@ The portable Windows editor is installed under
 - **Front door**: swings into the room; **E** on it opens and closes it
   (`scripts/interaction/door_interactable.gd`). Outside, a plain corridor under
   fluorescent tubes runs 22 m each way before turning, with no other doors
-  (`scripts/hallway.gd`). You can stand in the doorway and look, but
-  `DoorwayBarrier` keeps you out. Nothing is delivered there yet. Room lights
+  (`scripts/hallway.gd`). It has a stencilled "LG" floor marker and hanging
+  exit sign to the left, arrows to the kitchen and lobby to the right, and a few
+  flickering tubes (`FLICKERING`). You can stand in the doorway and look, but
+  `DoorwayBarrier` keeps you out. Deliveries are left there. Room lights
   leave render layer 2 out of their cull mask so they do not tint the corridor;
   do the same for any new one.
 - Phase 1 of `COMPUTER_INTERFACE.md` is in: the desktop shell and transition,

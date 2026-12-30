@@ -38,8 +38,13 @@ func show_hint(text: String) -> void:
 	_exit_hint.visible = not text.is_empty()
 
 
-## A button per label; chosen is called with the one pressed.
-func open_choice(labels: PackedStringArray, chosen: Callable) -> void:
+## A button per label, under any message; chosen is called with the one pressed.
+func open_choice(labels: PackedStringArray, chosen: Callable, message := "") -> void:
+	if message:
+		var words := Label.new()
+		words.text = message
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_options.add_child(words)
 	for label in labels:
 		var button := Button.new()
 		button.text = label
@@ -47,7 +52,7 @@ func open_choice(labels: PackedStringArray, chosen: Callable) -> void:
 		button.pressed.connect(chosen.bind(label))
 		_options.add_child(button)
 	_choice.show()
-	(_options.get_child(0) as Button).grab_focus()
+	(_options.get_child(1 if message else 0) as Button).grab_focus()
 
 
 ## Presses whichever option has the focus.

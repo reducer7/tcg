@@ -1,14 +1,23 @@
 class_name BoosterPickup
 extends Interactable
-## A booster pack lying about the room. Using it sends it to the booster shelf.
-## The pack faces the node's +Z.
+## A booster pack lying about the room. Using it shows the pack off, to be added to
+## the collection on the booster shelf or dropped back where it was. The pack
+## faces the node's +Z.
 
 const GLOW_MARGIN := 0.03
 const GLOW_SHADER := preload("res://shaders/pickup_glow.gdshader")
 
 @export var pack: PackedScene
 @export var shelf: BoosterShelf
+@export var viewer: BoosterViewer
+## Walking-mode controls text, hidden while the pack is held.
+@export var hud: CanvasLayer
 
+## Whether putting the pack away adds it to the collection, rather than dropping it.
+var keep := false
+
+var _manager: InteractionManager
+var _mouse_mode := Input.MOUSE_MODE_CAPTURED
 var _glow: MeshInstance3D
 
 
@@ -50,8 +59,35 @@ func is_highlighted() -> bool:
 
 
 func interact(manager: InteractionManager) -> void:
-	var finish: String = shelf.store_and_name(pack)
+	_manager = manager
+	manager.hold(self)
+
+
+func take_up() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var from := Rect2(camera.unproject_position(global_position) - Vector2(20, 35), Vector2(40, 70))
+	keep = false
+	hide()
+	hud.hide()
+	_mouse_mode = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	viewer.open_pack(pack, from)
+	viewer.chosen.connect(decide)
+
+
+func put_away() -> void:
+	viewer.chosen.disconnect(decide)
+	viewer.close()
+	hud.show()
+	Input.mouse_mode = _mouse_mode
+	if not keep:
+		show()
+		return
+	shelf.store(pack)
 	enabled = false
-	manager.show_dialogue(PackedStringArray(
-			["A %s booster. It's in the box on the shelf now." % finish.to_lower()]))
 	queue_free()
+
+
+func decide(add: bool) -> void:
+	keep = add
+	_manager.end_interaction()

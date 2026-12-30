@@ -12,7 +12,7 @@ enum State { WALKING, INSPECTING, SEATED, DIALOGUE, HIDING, BROWSING, CHOOSING, 
 var state := State.WALKING
 var _targeted: Interactable
 var _inspected: InspectInteractable
-var _held: CardPickup
+var _held: Interactable
 var _returning := false
 var _mouse_mode := Input.MOUSE_MODE_CAPTURED
 
@@ -57,7 +57,11 @@ func _use() -> void:
 		if target:
 			target.interact(self)
 	elif state in [State.INSPECTING, State.HIDING, State.BROWSING]:
-		_back()
+		# E keeps or opens what is held, where Escape drops it.
+		if _held:
+			_held.decide(true)
+		else:
+			_back()
 	elif state == State.DIALOGUE and not ui.advance_dialogue():
 		end_interaction()
 	elif state == State.CHOOSING:
@@ -75,7 +79,9 @@ func _takes_click() -> bool:
 
 ## Steps back within the view if it can, and otherwise leaves it.
 func _back() -> void:
-	if _returning or not (_inspected and _inspected.handle_back()):
+	if _held:
+		_held.decide(false)
+	elif _returning or not (_inspected and _inspected.handle_back()):
 		end_interaction()
 
 
@@ -97,8 +103,9 @@ func show_dialogue(lines: PackedStringArray) -> void:
 		ui.open_dialogue(lines)
 
 
-## Offers a menu of labels, then uses the interactable picked. A null one just closes.
-func choose(options: Dictionary) -> void:
+## Offers a menu of labels, then uses the interactable or calls the Callable
+## picked. A null one just closes.
+func choose(options: Dictionary, message := "") -> void:
 	if not change_state(State.CHOOSING):
 		return
 	_mouse_mode = Input.mouse_mode
@@ -106,15 +113,18 @@ func choose(options: Dictionary) -> void:
 	ui.show_hint("[Esc] Cancel")
 	ui.open_choice(PackedStringArray(options.keys()), func(label: String) -> void:
 		end_interaction()
-		if options[label]:
-			options[label].interact(self))
+		var picked: Variant = options[label]
+		if picked is Callable:
+			picked.call()
+		elif picked:
+			picked.interact(self), message)
 
 
-## Holds a found card up without moving the camera.
-func hold(pickup: CardPickup) -> void:
+## Holds a card, booster pack or parcel up without moving the camera.
+func hold(pickup: Interactable) -> void:
 	if change_state(State.BROWSING):
 		_held = pickup
-		pickup.show_card()
+		pickup.take_up()
 
 
 func inspect(target: InspectInteractable) -> void:

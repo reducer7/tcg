@@ -36,6 +36,9 @@
 - **Patrick Hand** font, by Patrick Wagesreiter: the handwritten notes above the
   boxes by the door. [Source](https://fonts.google.com/specimen/Patrick+Hand);
   SIL Open Font License 1.1, in `assets/fonts/PatrickHand-OFL.txt`.
+- **Allerta Stencil** font, by Matt McInerney: the stencilled signs in the
+  hallway. [Source](https://fonts.google.com/specimen/Allerta+Stencil);
+  SIL Open Font License 1.1, in `assets/fonts/AllertaStencil-OFL.txt`.
 
 The remaining exterior site geometry is made for this project.
 

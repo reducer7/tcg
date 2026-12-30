@@ -136,9 +136,111 @@ func _run() -> void:
 		return
 	if not await _check_door(bedroom, player, manager, prompt):
 		return
+	if not await _check_delivery(bedroom, player, manager, prompt):
+		return
 
 	print("Interaction checks passed.")
 	quit(0)
+
+
+## The bed checks slept, so the boxes are out on the doorstep by now.
+func _check_delivery(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
+	var delivery: Delivery = bedroom.get_node("Delivery")
+	var buys: Node3D = delivery.buys_box
+	var selling: Node3D = delivery.selling_box
+	if not delivery.boxes_outside or buys.global_position.z < 3.0 or selling.global_position.z < 3.0:
+		_fail("Sleeping did not put the boxes outside")
+		return false
+	if buys.get_node("Contents").get_child_count() != 1 or selling.get_node("Contents").get_child_count() != 0:
+		_fail("The delivery did not bring the parcel and take the sale")
+		return false
+
+	await _aim(player, Vector3(2.1, 0.875, 1.2), Vector3(2.1, 1.2, 2.71))
+	await _tap(KEY_E)
+	await create_timer(DoorInteractable.DURATION + 0.2).timeout
+	await _aim(player, Vector3(2.1, 0.875, 2.85), delivery.selling_doorstep.position + Vector3(0.0, 0.2, 0.0))
+	if prompt.get_node("Text").text != "[E] Bring inside":
+		_fail("The boxes on the doorstep could not be brought inside")
+		return false
+	await _tap(KEY_E)
+	await physics_frame
+	if manager.state != InteractionManager.State.WALKING or delivery.boxes_outside \
+			or not buys.position.is_zero_approx() or not selling.position.is_zero_approx() \
+			or buys.get_node("Contents").get_child_count() != 1:
+		_fail("Both boxes did not come inside with their contents")
+		return false
+
+	# The door is still open and the parcel unopened, so going to bed warns of both.
+	bedroom.get_node("SleepSpot").interact(manager)
+	var options: Control = bedroom.get_node("InteractionUI/Choice/Options")
+	if manager.state != InteractionManager.State.CHOOSING or options.get_child_count() != 3 \
+			or not "boosters" in options.get_child(0).text or not "door is open" in options.get_child(0).text:
+		_fail("Going to bed did not warn about the parcel and the door")
+		return false
+	await _tap(KEY_ESCAPE)
+	if manager.state != InteractionManager.State.WALKING:
+		_fail("Could not back out of sleeping")
+		return false
+	return await _check_parcel(bedroom, player, manager, prompt)
+
+
+func _check_parcel(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
+	var delivery: Delivery = bedroom.get_node("Delivery")
+	var contents: Node3D = delivery.buys_box.get_node("Contents")
+	var shelf := delivery.shelf
+	var stored := shelf.count()
+
+	await _aim(player, Vector3(1.4, 0.875, 1.6), delivery.buys_box.global_position + Vector3(0.0, 0.15, 0.0))
+	if prompt.get_node("Text").text != "[E] Pick up parcel":
+		_fail("The parcel could not be picked up: %s" % prompt.get_node("Text").text)
+		return false
+	var parcel: DeliveryParcel = contents.get_child(0)
+	await _tap(KEY_E)
+	await create_timer(ParcelViewer.MOVE_TIME + 0.2).timeout
+	await _tap(KEY_ESCAPE)
+	await create_timer(ParcelViewer.MOVE_TIME + 0.2).timeout
+	if manager.state != InteractionManager.State.WALKING or not parcel.visible or parcel.packs.size() != 5 \
+			or delivery.parcel_viewer.visible or not delivery.hud.visible:
+		_fail("Dropping did not put the parcel back")
+		return false
+
+	# Keep every pack but the second, which goes back in the box.
+	if not await _open_parcel(manager, delivery, [KEY_E, KEY_ESCAPE, KEY_E, KEY_E, KEY_E]):
+		return false
+	if shelf.count() != stored + 4 or parcel.packs.size() != 1 or not parcel.visible:
+		_fail("Opening did not keep four packs and leave one in the parcel")
+		return false
+
+	if not await _open_parcel(manager, delivery, [KEY_E]):
+		return false
+	await process_frame
+	if shelf.count() != stored + 5 or contents.get_child_count() != 0 or delivery.has_boosters() \
+			or delivery.parcel_viewer.visible or delivery.booster_viewer.visible:
+		_fail("The emptied parcel was not destroyed")
+		return false
+	return true
+
+
+## Picks up and opens the parcel, answering for each pack as it is lifted out.
+func _open_parcel(manager: InteractionManager, delivery: Delivery, answers: Array) -> bool:
+	await _tap(KEY_E)
+	await create_timer(ParcelViewer.MOVE_TIME + 0.2).timeout
+	await _tap(KEY_E)
+	for answer: Key in answers:
+		for i in 300:
+			if delivery.booster_viewer.is_presented():
+				break
+			await physics_frame
+		if not delivery.booster_viewer.is_presented():
+			_fail("A pack was not lifted out of the parcel")
+			return false
+		await _tap(answer)
+	for i in 300:
+		if manager.state == InteractionManager.State.WALKING:
+			return true
+		await physics_frame
+	_fail("Did not finish with the parcel")
+	return false
 
 
 func _check_door(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
@@ -182,13 +284,36 @@ func _check_boosters(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 	if prompt.get_node("Text").text != "[E] Pick up booster pack" or not pickup.is_highlighted():
 		_fail("The loose booster pack was not offered")
 		return false
+	var viewer: BoosterViewer = bedroom.get_node("BoosterViewer")
+	for drop in ["button", "Escape"]:
+		await _tap(KEY_E)
+		await create_timer(CardViewer.OPEN_TIME + 0.2).timeout
+		if manager.state != InteractionManager.State.BROWSING or not viewer.is_presented() or pickup.visible:
+			_fail("The picked up booster was not held up")
+			return false
+		# A click beside the pack must not choose for the player.
+		await _click_at(Vector2(20, 20))
+		if not viewer.is_open():
+			_fail("A stray click put the booster away")
+			return false
+		if drop == "button":
+			await _click_at(viewer.get_node("Root/Labels/Buttons/Drop").get_global_rect().get_center())
+		else:
+			await _tap(KEY_ESCAPE)
+		await create_timer(CardViewer.CLOSE_TIME + 0.2).timeout
+		if manager.state != InteractionManager.State.WALKING or viewer.visible \
+				or not pickup.visible or shelf.count(holo) != 1:
+			_fail("Dropping the booster with %s did not leave it where it was" % drop)
+			return false
+
+	await _aim(player, Vector3(-0.6, 0.875, 1.2), pickup.global_position)
 	await _tap(KEY_E)
-	var words: Label = bedroom.get_node("InteractionUI/Dialogue/Lines/Text")
-	if shelf.count(holo) != 2 or not words.text.begins_with("A premium holo booster."):
-		_fail("The picked up booster did not go to the shelf")
+	await create_timer(CardViewer.OPEN_TIME + 0.2).timeout
+	await _click_at(viewer.get_node("Root/Labels/Buttons/Keep").get_global_rect().get_center())
+	await create_timer(CardViewer.CLOSE_TIME + 0.2).timeout
+	if manager.state != InteractionManager.State.WALKING or shelf.count(holo) != 2:
+		_fail("Add to Collection did not put the booster on the shelf")
 		return false
-	await _tap(KEY_E)
-	await _wait_for_fade()
 	if is_instance_valid(pickup):
 		_fail("The picked up booster stayed in the room")
 		return false
@@ -283,12 +408,12 @@ func _check_cards(bedroom: Node3D, player: CharacterBody3D, manager: Interaction
 func _check_pickups(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
 	var binder: CardBinder = bedroom.get_node("CardBinder")
 	var viewer: CardViewer = bedroom.get_node("CardViewer")
-	# Card node, where to stand, what to look at, the prompt, and how to dismiss it.
+	# Card node, where to stand, what to look at, the prompt, and how to keep it.
 	# The boxes card is out of sight until the small box is searched.
 	var pickups := [
 		["BoxesCard", Vector3(1.5, 0.875, -1.5), Vector3(1.92, 0.2, -2.5), "[E] Check boxes", KEY_E],
-		["SideTableCard", Vector3(-1.2, 0.875, -1.35), null, "[E] Pick up card", KEY_ESCAPE],
-		["DeskCard", Vector3(0.0, 0.875, 1.45), null, "[E] Pick up card", "click away"],
+		["SideTableCard", Vector3(-1.2, 0.875, -1.35), null, "[E] Pick up card", "button"],
+		["DeskCard", Vector3(0.0, 0.875, 1.45), null, "[E] Pick up card", KEY_E],
 	]
 	for entry in pickups:
 		var pickup: CardPickup = bedroom.get_node("CardPickups/" + entry[0])
@@ -311,14 +436,32 @@ func _check_pickups(bedroom: Node3D, player: CharacterBody3D, manager: Interacti
 				_fail(entry[0] + " stayed lit after looking away")
 				return false
 			await _aim(player, entry[1], pickup.global_position)
+		# First drop it, which leaves it to be found again.
+		for drop in ["button", "Escape"]:
+			await _tap(KEY_E)
+			await _wait_for_camera()
+			var rect := viewer.get_card_rect()
+			await _click_at(Vector2(rect.position.x / 2.0, rect.get_center().y))
+			if manager.state != InteractionManager.State.BROWSING or not viewer.is_open():
+				_fail("A stray click put away " + entry[0])
+				return false
+			if drop == "button":
+				await _click(viewer.get_node("Root/Labels/Buttons/Drop"))
+			else:
+				await _tap(KEY_ESCAPE)
+			await _wait_for_camera()
+			if manager.state != InteractionManager.State.WALKING or viewer.visible \
+					or pickup.visible != lies_in_view or binder.cards.size() != count:
+				_fail("Dropping %s with %s did not leave it where it was" % [entry[0], drop])
+				return false
+			await _aim(player, entry[1], pickup.global_position if lies_in_view else entry[2])
 		await _tap(KEY_E)
 		await _wait_for_camera()
 		if manager.state != InteractionManager.State.BROWSING or not viewer.is_presented():
 			_fail("Did not pick up " + entry[0])
 			return false
 		if entry[4] is String:
-			var rect := viewer.get_card_rect()
-			await _click_at(Vector2(rect.position.x / 2.0, rect.get_center().y))
+			await _click(viewer.get_node("Root/Labels/Buttons/Keep"))
 		else:
 			await _tap(entry[4])
 		await _wait_for_camera()
@@ -507,10 +650,17 @@ func _check_bed(bedroom: Node3D, player: CharacterBody3D, manager: InteractionMa
 	if manager.state != InteractionManager.State.SLEEPING or bedroom.get_node("HUD").visible or not lids.visible:
 		_fail("Did not stay asleep")
 		return false
+	var lamp: Light3D = bedroom.get_node("LampLight")
+	var bright := lamp.light_energy
+	var dimmest := bright
 	for i in 1200:
 		if calendar.day > 1:
 			break
+		dimmest = minf(dimmest, lamp.light_energy)
 		await physics_frame
+	if not is_equal_approx(dimmest, bright * SleepInteractable.NIGHT) or not is_equal_approx(lamp.light_energy, bright):
+		_fail("The lights did not dim for the night and come back up: %s of %s" % [dimmest, bright])
+		return false
 	if calendar.day != 2 or announcement.get_node("Text").text != "Tuesday, Day 2" or not announcement.visible:
 		_fail("Waking did not start the next day")
 		return false
@@ -546,8 +696,9 @@ func _check_hiding(bedroom: Node3D, player: CharacterBody3D, manager: Interactio
 	await _tap(KEY_E)
 	for i in 100:
 		await physics_frame
-	if not player.position.is_equal_approx(Vector3(2.2, 0.875, -0.3)):
-		_fail("The doors moved the player: %s" % player.position)
+	var step_out: Marker3D = bedroom.get_node("HidingSpot/StepOut")
+	if not player.position.is_equal_approx(step_out.global_position):
+		_fail("The doors pushed the player on the way out: %s" % player.position)
 		return false
 
 	await _aim(player, Vector3(0.9, 0.875, -0.3), inside)
@@ -585,8 +736,10 @@ func _check_hiding(bedroom: Node3D, player: CharacterBody3D, manager: Interactio
 	if not wardrobe.is_open or not is_equal_approx(hinge.rotation.y, WardrobeInteractable.OPEN_ANGLE):
 		_fail("Doors were not left open")
 		return false
-	if not camera.global_transform.is_equal_approx(walking_view):
-		_fail("Walking view was not restored after hiding")
+	if not player.position.is_equal_approx(step_out.global_position) \
+			or not is_equal_approx(player.global_rotation.y, marker.global_rotation.y) \
+			or not is_zero_approx(camera.rotation.x) or camera.global_transform.is_equal_approx(walking_view):
+		_fail("Did not step out of the wardrobe facing into the room")
 		return false
 	return true
 

@@ -7,6 +7,8 @@ const GAP_PIXELS := 27.0
 
 @export var pixel_size := 0.01667
 @export var colour := Color(1.0, 0.9, 0.68)
+## Lit by the room, where the default glows like a sign.
+@export var shaded := false
 
 
 func _ready() -> void:
@@ -33,6 +35,7 @@ func _ready() -> void:
 		label.pixel_size = pixel_size
 		label.modulate = colour
 		label.outline_size = 0
+		label.shaded = shaded
 		if font == SCRIPT_FONT:
 			# Thicken the fine script strokes so they read at a distance.
 			label.outline_size = 5

@@ -35,34 +35,38 @@ size = Vector3(0.4, 0.24, 0.32)
 
 [node name="TradeBox" type="Node3D"]
 
-[node name="Bottom" type="MeshInstance3D" parent="."]
+[node name="Box" type="Node3D" parent="."]
+
+[node name="Contents" type="Node3D" parent="Box"]
+
+[node name="Bottom" type="MeshInstance3D" parent="Box"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.006, 0)
 mesh = SubResource("Bottom")
 material_override = SubResource("Cardboard")
 
-[node name="Front" type="MeshInstance3D" parent="."]
+[node name="Front" type="MeshInstance3D" parent="Box"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, -0.154)
 mesh = SubResource("LongSide")
 material_override = SubResource("Cardboard")
 
-[node name="Back" type="MeshInstance3D" parent="."]
+[node name="Back" type="MeshInstance3D" parent="Box"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0.154)
 mesh = SubResource("LongSide")
 material_override = SubResource("Cardboard")
 
-[node name="Left" type="MeshInstance3D" parent="."]
+[node name="Left" type="MeshInstance3D" parent="Box"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.194, 0.12, 0)
 mesh = SubResource("ShortSide")
 material_override = SubResource("Cardboard")
 
-[node name="Right" type="MeshInstance3D" parent="."]
+[node name="Right" type="MeshInstance3D" parent="Box"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.194, 0.12, 0)
 mesh = SubResource("ShortSide")
 material_override = SubResource("Cardboard")
 
-[node name="Body" type="StaticBody3D" parent="."]
+[node name="Body" type="StaticBody3D" parent="Box"]
 
-[node name="Shape" type="CollisionShape3D" parent="Body"]
+[node name="Shape" type="CollisionShape3D" parent="Box/Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
 shape = SubResource("Shape")
 

@@ -1,7 +1,7 @@
 class_name CardPickup
 extends Interactable
-## A card lying about the room. Using it shows the card off, and putting it away
-## adds it to the binder. The card faces the node's +Z.
+## A card lying about the room. Using it shows the card off, to be added to the
+## binder or dropped back where it was. The card faces the node's +Z.
 
 const HEIGHT := 0.16
 const GLOW_MARGIN := 0.03
@@ -12,7 +12,12 @@ const GLOW_SHADER := preload("res://shaders/pickup_glow.gdshader")
 ## Walking-mode controls text, hidden while the card is held.
 @export var hud: CanvasLayer
 
+## Whether putting the card away adds it to the binder, rather than dropping it.
+var keep := false
+
 var _manager: InteractionManager
+## A card searched out of a box stays out of sight if dropped.
+var _was_visible := true
 var _mouse_mode := Input.MOUSE_MODE_CAPTURED
 var _glow: MeshInstance3D
 
@@ -60,26 +65,36 @@ func interact(manager: InteractionManager) -> void:
 	manager.hold(self)
 
 
-func show_card() -> void:
+func take_up() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var from := Rect2(camera.unproject_position(global_position) - Vector2(20, 30), Vector2(40, 60))
+	keep = false
+	_was_visible = visible
 	hide()
 	hud.hide()
 	_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	binder.viewer.open(card, from, "New card: " + card.get_label(),
-			"Click the card to flip it    |    Click away, [E] or [Esc] to add it to your binder")
-	binder.viewer.close_requested.connect(_manager.end_interaction)
+	binder.viewer.open(card, from, "New card: " + card.get_label())
+	binder.viewer.offer_choice("card")
+	binder.viewer.chosen.connect(decide)
 
 
 func put_away() -> void:
-	binder.viewer.close_requested.disconnect(_manager.end_interaction)
+	binder.viewer.chosen.disconnect(decide)
 	binder.viewer.close()
-	binder.add(card)
 	hud.show()
 	Input.mouse_mode = _mouse_mode
+	if not keep:
+		visible = _was_visible
+		return
+	binder.add(card)
 	enabled = false
 	queue_free()
+
+
+func decide(add: bool) -> void:
+	keep = add
+	_manager.end_interaction()
 
 
 func _add_quad(size: Vector2, material: Material, depth: float) -> MeshInstance3D:

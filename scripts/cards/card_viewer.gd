@@ -1,9 +1,11 @@
 class_name CardViewer
 extends CanvasLayer
 ## Presents a card: it spins out of its sleeve, then floats and tilts towards
-## the mouse. Click it to flip it, or anywhere else to put it away.
+## the mouse. Click it to flip it, or anywhere else to put it away. A found card
+## is instead kept or dropped, with buttons.
 
 signal close_requested
+signal chosen(keep: bool)
 
 const OPEN_TIME := 0.8
 const CLOSE_TIME := 0.35
@@ -22,6 +24,8 @@ var _time := 0.0
 var _closing := false
 var _tween: Tween
 var _flip_tween: Tween
+var _buttons: HBoxContainer
+var _choosing := false
 
 @onready var _root: Control = $Root
 @onready var _dim: Control = $Root/Dim
@@ -38,6 +42,7 @@ var _flip_tween: Tween
 
 func _ready() -> void:
 	_root.gui_input.connect(_on_gui_input)
+	_build_buttons()
 	hide()
 	set_process(false)
 
@@ -45,10 +50,16 @@ func _ready() -> void:
 ## from is where the card is on screen before it is taken out.
 func open(card: CardData, from: Rect2, title := "", hint := "") -> void:
 	card.apply(_material)
+	_present(CardStyle.of(card.finish), from, title if title else card.get_label(), hint)
+
+
+func _present(style: Dictionary, from: Rect2, title: String, hint: String) -> void:
 	_material.set_shader_parameter("flash", 0.0)
-	_dress(CardStyle.of(card.finish))
-	_finish.text = title if title else card.get_label()
+	_dress(style)
+	_finish.text = title
 	_hint.text = hint if hint else _default_hint
+	_choosing = false
+	_buttons.hide()
 	_from = from
 	_closing = false
 	flipped = false
@@ -67,8 +78,19 @@ func open(card: CardData, from: Rect2, title := "", hint := "") -> void:
 	_tween.tween_callback(_reveal)
 
 
-## Sends the card back. The returned tween finishes once it has gone.
-func close() -> Tween:
+## After opening, asks whether to keep or drop what is shown, named by noun. Only
+## the buttons and keys end this, so a stray click cannot choose for the player.
+func offer_choice(noun: String) -> void:
+	_choosing = true
+	_buttons.show()
+	_hint.text = "Click the %s to flip it    |    [E] add to collection    |    [Esc] drop" % noun
+
+
+## Sends the card back where it came from, or to another place on screen. The
+## returned tween finishes once it has gone.
+func close(to := Rect2()) -> Tween:
+	if to.has_area():
+		_from = to
 	_closing = true
 	flipped = false
 	_burst.emitting = false
@@ -159,8 +181,30 @@ func _on_gui_input(event: InputEvent) -> void:
 		return
 	if get_card_rect().has_point(event.position):
 		flip()
-	else:
+	elif not _choosing:
 		close_requested.emit()
+
+
+func _build_buttons() -> void:
+	_buttons = HBoxContainer.new()
+	_buttons.name = "Buttons"
+	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_buttons.add_theme_constant_override("separation", 24)
+	_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_labels.add_child(_buttons)
+	_buttons.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_buttons.offset_top = -74.0
+	_buttons.offset_bottom = -38.0
+	for choice in [["Drop", false], ["Add to Collection", true]]:
+		var button := Button.new()
+		button.name = "Keep" if choice[1] else "Drop"
+		button.text = choice[0]
+		button.custom_minimum_size = Vector2(220.0, 0.0)
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void:
+			if is_open():
+				chosen.emit(choice[1]))
+		_buttons.add_child(button)
 
 
 func _process(delta: float) -> void:
