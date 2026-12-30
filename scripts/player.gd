@@ -1,7 +1,6 @@
 extends CharacterBody3D
 
 const WALK_SPEED := 2.8
-const MOUSE_SENSITIVITY := 0.002
 const GRAVITY := 18.0
 
 ## Turned off while an interaction has the player's attention.
@@ -15,13 +14,12 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and controls_enabled:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and controls_enabled:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and controls_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
-		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * MOUSE_SENSITIVITY, -1.5, 1.5)
+		var turn := Settings.look(event.relative)
+		rotate_y(-turn.x)
+		camera.rotation.x = clampf(camera.rotation.x - turn.y, -1.5, 1.5)
 
 
 func _physics_process(delta: float) -> void:

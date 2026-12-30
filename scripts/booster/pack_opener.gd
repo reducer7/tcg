@@ -22,9 +22,9 @@ const CUT := 0.09
 const CARD_HEIGHT := 0.76
 const SHUFFLED := 2
 
-## The card every pack is made of for now, in each of its finishes.
-@export var card: CardData
 @export var binder: CardBinder
+## Deals each pack its cards from the universe.
+@export var game: GameState
 
 var _running := false
 var _waiting := false
@@ -85,22 +85,11 @@ func _ready() -> void:
 	hide()
 
 
-## A pack's cards, in the order they are packed.
-func get_contents() -> Array[CardData]:
-	var contents: Array[CardData] = []
-	for finish in CardData.Finish.size():
-		for copy in 2 if finish == CardData.Finish.STANDARD else 1:
-			var made: CardData = card.duplicate()
-			made.finish = finish
-			contents.append(made)
-	return contents
-
-
 ## The same cards, in the order they will be seen.
 func arrange(packed: Array[CardData], order: Order) -> Array[CardData]:
 	var seen := packed.duplicate()
 	if order == Order.SHUFFLE:
-		for i in SHUFFLED:
+		for i in mini(SHUFFLED, seen.size()):
 			seen.append(seen.pop_front())
 	elif order == Order.REVERSE:
 		seen.reverse()
@@ -119,9 +108,9 @@ func advance() -> void:
 
 
 ## Finishes once the last card has been seen.
-func open(pack: PackedScene, order: Order) -> void:
+func open(pack: Booster, order: Order) -> void:
 	_running = true
-	var packed := get_contents()
+	var packed := game.draw_pack(pack.series)
 	var seen := arrange(packed, order)
 	for found in seen:
 		binder.add(found)
@@ -129,9 +118,10 @@ func open(pack: PackedScene, order: Order) -> void:
 	_deal(packed)
 	await _slice()
 	await _draw_out()
-	if order == Order.SHUFFLE:
+	# The last packs of a universe may run short.
+	if order == Order.SHUFFLE and _stack.size() > SHUFFLED:
 		await _shuffle()
-	elif order == Order.REVERSE:
+	elif order == Order.REVERSE and _stack.size() > 1:
 		await _reverse()
 	await _destroy_sleeve()
 	await _reveal(seen)
@@ -140,12 +130,12 @@ func open(pack: PackedScene, order: Order) -> void:
 	_running = false
 
 
-func _show_pack(pack: PackedScene) -> void:
+func _show_pack(pack: Booster) -> void:
 	if _model:
 		_model.free()
-	_model = pack.instantiate()
+	_model = pack.design.instantiate()
 	_view.add_child(_model)
-	_title.text = "Opening: %s" % _model.get("finish_name")
+	_title.text = "Opening: %s · %s" % [pack.get_title(), _model.get("finish_name")]
 	_hint.text = ""
 
 	_pack_rect = binder.viewer.get_card_rect()

@@ -44,12 +44,12 @@ func _ready() -> void:
 
 
 ## Lays these packs in the box, fanned out so that each can be seen.
-func set_packs(packs: Array[PackedScene]) -> void:
+func set_packs(packs: Array[Booster]) -> void:
 	for old in _packs.get_children():
 		old.free()
 	for i in packs.size():
 		var pack := MeshInstance3D.new()
-		pack.mesh = BoosterShelf.bake(packs[i], self)
+		pack.mesh = BoosterShelf.bake(packs[i].design, self)
 		var offset := i - (packs.size() - 1) / 2.0
 		pack.position = Vector3(offset * 0.028, WALL + 0.004 + i * 0.007, 0.0)
 		pack.rotation = Vector3(-PI / 2.0, offset * -0.05, 0.0)

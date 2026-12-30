@@ -22,7 +22,7 @@ signal open_requested(order: PackOpener.Order)
 var _view: SubViewport
 var _picture: TextureRect
 var _pivot: Node3D
-var _pack: PackedScene
+var _pack: Booster
 var _openers: VBoxContainer
 
 
@@ -38,15 +38,16 @@ func _ready() -> void:
 ## from is where the pack is on screen before it is picked up. count says which
 ## of several it is. An owned pack is already in the collection, so can only be
 ## put back or opened.
-func open_pack(pack: PackedScene, from: Rect2, count := "", owned := false) -> void:
+func open_pack(pack: Booster, from: Rect2, count := "", owned := false) -> void:
 	_pack = pack
 	for old in _pivot.get_children():
 		old.free()
-	var model: Node3D = pack.instantiate()
+	var model: Node3D = pack.design.instantiate()
 	_pivot.add_child(model)
 	var finish: String = model.get("finish_name")
 	_present(CardStyle.of(STYLES.get(finish, CardData.Finish.STANDARD)), from,
-			"%s booster%s: %s" % ["Your" if owned else "New", " (%s)" % count if count else "", finish], "")
+			"%s booster%s: %s · %s" % ["Your" if owned else "New", " (%s)" % count if count else "",
+			pack.get_title(), finish], "")
 	offer_choice("pack")
 	_buttons.get_node("Keep").visible = not owned
 	_buttons.get_node("Drop").text = "Put back" if owned else "Drop"

@@ -1,120 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/cards/card_binder.gd" id="1_binder"]
-[ext_resource type="Script" path="res://scripts/cards/card_data.gd" id="2_data"]
-[ext_resource type="Texture2D" path="res://assets/cards/void_packs/sample_1.png" id="3_voiddrake"]
 [ext_resource type="Theme" path="res://scenes/holo_desktop_theme.tres" id="4_theme"]
-
-[sub_resource type="Resource" id="Standard"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-
-[sub_resource type="Resource" id="Foil"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 1
-
-[sub_resource type="Resource" id="Holo"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 2
-
-[sub_resource type="Resource" id="ReverseHolo"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 3
-
-[sub_resource type="Resource" id="Cosmos"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 4
-
-[sub_resource type="Resource" id="CrackedIce"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 5
-
-[sub_resource type="Resource" id="Rainbow"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 6
-
-[sub_resource type="Resource" id="Gold"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 7
-
-[sub_resource type="Resource" id="BlackAndWhite"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 8
-
-[sub_resource type="Resource" id="Misprint"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 9
-
-[sub_resource type="Resource" id="Cursed"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 10
-
-[sub_resource type="Resource" id="MascaraRain"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 11
-
-[sub_resource type="Resource" id="BlackMould"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 12
-
-[sub_resource type="Resource" id="DotMatrix"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 13
-
-[sub_resource type="Resource" id="DoubleCursed"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 14
-
-[sub_resource type="Resource" id="DeepBlack"]
-script = ExtResource("2_data")
-series = "Void"
-card_name = "Drake"
-art = ExtResource("3_voiddrake")
-finish = 15
 
 [sub_resource type="StyleBoxFlat" id="Cover"]
 content_margin_left = 14.0
@@ -157,7 +44,6 @@ corner_radius_bottom_left = 6
 [node name="CardBinder" type="CanvasLayer" node_paths=PackedStringArray("viewer")]
 layer = 2
 script = ExtResource("1_binder")
-cards = Array[ExtResource("2_data")]([SubResource("Standard"), SubResource("Foil"), SubResource("Holo"), SubResource("ReverseHolo"), SubResource("Cosmos"), SubResource("CrackedIce"), SubResource("Rainbow"), SubResource("Gold"), SubResource("BlackAndWhite"), SubResource("Misprint"), SubResource("Cursed"), SubResource("MascaraRain"), SubResource("BlackMould"), SubResource("DotMatrix"), SubResource("DoubleCursed"), SubResource("DeepBlack")])
 viewer = NodePath("../CardViewer")
 
 [node name="Root" type="Control" parent="."]
@@ -251,12 +137,14 @@ theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 12
 columns = 2
 
-[node name="CardTabs" type="VBoxContainer" parent="Root/Center/Book/Row"]
+[node name="CardTabs" type="GridContainer" parent="Root/Center/Book/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(148, 0)
 layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
+size_flags_vertical = 4
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 8
+columns = 2
 
 [node name="SeriesTabs" type="HBoxContainer" parent="Root/Center/Book"]
 unique_name_in_owner = true

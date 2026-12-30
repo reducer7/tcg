@@ -6,6 +6,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	SaveGame.new_seed = "smoke"
+	# The player's own look settings must not change what is checked.
+	Settings.mouse_sensitivity = 1.0
+	Settings.invert_x = false
+	Settings.invert_y = false
 	var bedroom: Node3D = load("res://scenes/bedroom.tscn").instantiate()
 	root.add_child(bedroom)
 	current_scene = bedroom
@@ -282,9 +287,12 @@ func _check_boosters(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 	var shelf: BoosterShelf = bedroom.get_node("BoosterShelf")
 	var pickup: BoosterPickup = bedroom.get_node("BoosterPickup")
 	var holo := pickup.pack
-	if shelf.count() != 6 or shelf.count(holo) != 1:
-		_fail("The shelf did not start with one pack of each finish")
+	if shelf.count() != 0 or pickup.series != "A":
+		_fail("The shelf did not start empty with a series A pack lying about")
 		return false
+	# Stock the shelf, one pack of each design, for what follows.
+	for design in shelf.finishes:
+		shelf.store(Booster.make(design, "B"))
 	await _aim(player, Vector3(-0.6, 0.875, 1.2), pickup.global_position)
 	if prompt.get_node("Text").text != "[E] Pick up booster pack" or not pickup.is_highlighted():
 		_fail("The loose booster pack was not offered")
@@ -349,13 +357,11 @@ func _check_boosters(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 			return false
 
 	var opener: PackOpener = manager.opener
-	var packed := opener.get_contents()
+	var packed: Array[CardData] = []
+	for i in CardUniverse.CARDS_PER_PACK:
+		packed.append(CardData.new())
 	var shuffled := opener.arrange(packed, PackOpener.Order.SHUFFLE)
 	var reversed := opener.arrange(packed, PackOpener.Order.REVERSE)
-	var standards := packed.filter(func(card: CardData) -> bool: return card.finish == CardData.Finish.STANDARD)
-	if packed.size() != CardData.Finish.size() + 1 or standards.size() != 2:
-		_fail("A pack did not hold two standards and one of each other finish")
-		return false
 	if shuffled[0] != packed[2] or shuffled[-2] != packed[0] or shuffled[-1] != packed[1] \
 			or reversed[0] != packed[-1] or opener.arrange(packed, PackOpener.Order.AS_PACKED) != packed:
 		_fail("The opening orders were wrong")
@@ -373,7 +379,8 @@ func _check_boosters(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 		return false
 	if not await _finish_opening(manager, binder.viewer):
 		return false
-	if shelf.count() != packs - 1 or binder.cards.size() != cards + packed.size() \
+	if shelf.count() != packs - 1 or binder.cards.size() != cards + CardUniverse.CARDS_PER_PACK \
+			or binder.cards.slice(cards).any(func(card: CardData) -> bool: return card.series != "B") \
 			or manager.state != InteractionManager.State.BROWSING or opener.visible or binder.viewer.visible:
 		_fail("Opening a pack did not add its cards and use it up")
 		return false
@@ -405,6 +412,13 @@ func _check_cards(bedroom: Node3D, player: CharacterBody3D, manager: Interaction
 	var viewer: CardViewer = bedroom.get_node("CardViewer")
 	var hud: CanvasLayer = bedroom.get_node("HUD")
 	var camera: Camera3D = player.get_node("Camera3D")
+	if not binder.cards.is_empty():
+		_fail("The game did not start with an empty binder")
+		return false
+	var every_finish: Array = []
+	for finish in CardData.Finish.size():
+		every_finish.append([0, 0, finish])
+	_fill_binder(bedroom, every_finish)
 	await _aim(player, Vector3(-0.6, 0.875, 1.2), Vector3(-0.2, 0.89, 0.35))
 	if not prompt.visible or prompt.get_node("Text").text != "[E] Open binder":
 		_fail("No prompt when looking at the books")
@@ -552,38 +566,52 @@ func _check_pickups(bedroom: Node3D, player: CharacterBody3D, manager: Interacti
 	return await _check_tabs(bedroom, player, manager)
 
 
-## Run after the pickups, so there are three series to file.
+## Replaces the binder's cards with these [series, type, finish] of the universe.
+func _fill_binder(bedroom: Node3D, wanted: Array) -> void:
+	var game: GameState = bedroom.get_node("GameState")
+	(bedroom.get_node("CardBinder") as CardBinder).cards.assign(wanted.map(func(card: Array) -> CardData:
+		return game.make_card(game.universe.first_id(CardUniverse.combination(card[0], card[1], card[2])))))
+
+
+## Series and cards are filed in order, whatever order they were found in.
 func _check_tabs(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager) -> bool:
 	var binder: CardBinder = bedroom.get_node("CardBinder")
 	var series := binder.get_node("%SeriesTabs")
 	var cards := binder.get_node("%CardTabs")
 	var names := func(tabs: Node) -> Array:
 		return tabs.get_children().map(func(tab: Button) -> String: return tab.text)
+	_fill_binder(bedroom, [[2, 12, CardData.Finish.HOLO], [1, 1, CardData.Finish.FOIL],
+			[1, 0, CardData.Finish.STANDARD], [0, 0, CardData.Finish.STANDARD],
+			[0, 0, CardData.Finish.STANDARD], [0, 0, CardData.Finish.DEEP_BLACK]])
 	await _aim(player, Vector3(-0.6, 0.875, 1.2), Vector3(-0.2, 0.89, 0.35))
 	await _tap(KEY_E)
 	await _wait_for_camera()
-	if names.call(series) != ["Void", "Furniture", "Polkaman"] or names.call(cards) != ["Drake+", "Drake-"]:
+	if names.call(series) != ["A", "B", "C"] or names.call(cards) != ["A-01+", "A-01-"]:
 		_fail("Wrong tabs: %s %s" % [names.call(series), names.call(cards)])
+		return false
+	var caption: Label = binder.get_pocket(0).get_parent().get_child(1)
+	if caption.text != "Standard x2":
+		_fail("The second copy was not counted: " + caption.text)
 		return false
 
 	await _click(series.get_child(2))
 	await _wait_for_camera()
-	# Only the holo Rexy has been seen, and it keeps its own pocket.
+	# Only the holo has been seen, and it keeps its own pocket.
 	var filled := range(CardBinder.POCKETS_PER_SPREAD).filter(
 			func(i: int) -> bool: return not binder.get_pocket(i).disabled)
-	if names.call(cards) != ["Blaze Rexy+"] or filled != [int(CardData.Finish.HOLO)]:
-		_fail("Wrong Polkaman spread: %s %s" % [names.call(cards), filled])
+	if names.call(cards) != ["C-13+"] or filled != [int(CardData.Finish.HOLO)]:
+		_fail("Wrong C spread: %s %s" % [names.call(cards), filled])
 		return false
 
 	await _click(series.get_child(1))
 	await _wait_for_camera()
 	await _click(cards.get_child(1))
 	await _wait_for_camera()
-	await _click(binder.get_pocket(0))
+	await _click(binder.get_pocket(int(CardData.Finish.FOIL)))
 	await _wait_for_camera()
 	var title: Label = bedroom.get_node("CardViewer/Root/Labels/Finish")
-	if names.call(cards) != ["Empty Boxes+", "Chair+"] or title.text != "Chair":
-		_fail("Card tab did not open the chair: %s %s" % [names.call(cards), title.text])
+	if names.call(cards) != ["B-01+", "B-02+"] or not title.text.begins_with("B-02 · Foil · "):
+		_fail("Card tab did not open B-02: %s %s" % [names.call(cards), title.text])
 		return false
 	await _tap(KEY_E)
 	await _wait_for_camera()

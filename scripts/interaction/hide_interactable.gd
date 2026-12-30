@@ -31,6 +31,6 @@ func stop_looking() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _camera or not event is InputEventMouseMotion:
 		return
-	_look -= event.relative * 0.002
+	_look -= Settings.look(event.relative)
 	_look = _look.clamp(Vector2(-LOOK_YAW, -LOOK_PITCH), Vector2(LOOK_YAW, LOOK_PITCH))
 	_camera.global_basis = _forward * Basis.from_euler(Vector3(_look.y, _look.x, 0.0))

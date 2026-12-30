@@ -7,7 +7,9 @@ extends Interactable
 const GLOW_MARGIN := 0.03
 const GLOW_SHADER := preload("res://shaders/pickup_glow.gdshader")
 
+## The wrapper's design and the series of the cards inside.
 @export var pack: PackedScene
+@export var series := "A"
 @export var shelf: BoosterShelf
 @export var viewer: BoosterViewer
 ## Walking-mode controls text, hidden while the pack is held.
@@ -72,7 +74,7 @@ func take_up() -> void:
 	hud.hide()
 	_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	viewer.open_pack(pack, from)
+	viewer.open_pack(Booster.make(pack, series), from)
 	viewer.chosen.connect(decide)
 	viewer.open_requested.connect(_unpack)
 
@@ -87,7 +89,7 @@ func put_away() -> void:
 		show()
 		return
 	if keep:
-		shelf.store(pack)
+		shelf.store(Booster.make(pack, series))
 	enabled = false
 	queue_free()
 

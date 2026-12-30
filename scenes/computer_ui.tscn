@@ -21,7 +21,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0.02, 0.04, 0.25)
+color = Color(0.086, 0.055, 0.11, 0.25)
 
 [node name="Frame" type="PanelContainer" parent="Desktop"]
 layout_mode = 0
@@ -58,7 +58,7 @@ text = "Stand up"
 [node name="Divider" type="ColorRect" parent="Desktop/Frame/Workspace/Lines"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
-color = Color(0.22, 0.72, 0.77, 0.45)
+color = Color(0.447, 0.314, 0.431, 1)
 
 [node name="Home" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines"]
 layout_mode = 2
@@ -137,6 +137,17 @@ layout_mode = 2
 theme_type_variation = &"Notice"
 text = "Placeholder - not available yet."
 horizontal_alignment = 1
+
+[node name="Report" type="ScrollContainer" parent="Desktop/Frame/Workspace/Lines/App"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Text" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Report"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
 
 [node name="Footer" type="Label" parent="Desktop/Frame/Workspace/Lines"]
 layout_mode = 2

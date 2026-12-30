@@ -3,6 +3,9 @@ extends InspectInteractable
 ## Sits on the bed, lies back and sleeps through to the next day. Nothing
 ## interrupts it once it has started.
 
+## Up and standing again, on the new day.
+signal woke
+
 const LIE_DOWN := 1.6
 const ASLEEP := 1.5
 const GET_UP := 1.1
@@ -84,6 +87,7 @@ func left() -> void:
 	# The HUD returns first, for the day announcement to put away and restore.
 	hud.show()
 	calendar.day += 1
+	woke.emit()
 
 
 func _set_room_light(level: float) -> void:

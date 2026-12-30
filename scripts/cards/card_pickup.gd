@@ -24,6 +24,13 @@ var _glow: MeshInstance3D
 
 func _ready() -> void:
 	prompt = "Pick up card"
+	if card:
+		set_card(card)
+
+
+## Which card is lying here. Called once, as it cannot be swapped afterwards.
+func set_card(found: CardData) -> void:
+	card = found
 	var size := Vector2(HEIGHT * card.get_aspect(), HEIGHT)
 
 	var region := card.get_uv_region()
@@ -53,11 +60,12 @@ func _ready() -> void:
 
 
 func set_highlighted(on: bool) -> void:
-	_glow.visible = on
+	if _glow:
+		_glow.visible = on
 
 
 func is_highlighted() -> bool:
-	return _glow.visible
+	return _glow != null and _glow.visible
 
 
 func interact(manager: InteractionManager) -> void:

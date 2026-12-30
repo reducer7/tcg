@@ -11,6 +11,44 @@ Open `project.godot` with the standard Godot 4.8 editor and press **F5**.
 The portable Windows editor is installed under
 `%LOCALAPPDATA%\Programs\Godot\4.8-stable`.
 
+- **Main menu**: **F5** starts here, with **New Game**, **Load Game**,
+  **Settings** and **Quit** (`scenes/main_menu.tscn`). Running
+  `scenes/bedroom.tscn` on its own (**F6**) still works, but saves nothing.
+- **Pause menu**: **Escape** while walking about offers **Resume**,
+  **Settings**, **Quit to Menu** and **Quit Game**.
+- **Settings**: mouse sensitivity and invert X/Y, shared by all saves and kept
+  in `user://settings.cfg`. Both menus use `MenuPanel`
+  (`scripts/game/menu_panel.gd`), where graphics settings can be added.
+- **Saving**: three slots in `user://saves`. A game is saved when it is started
+  and each time you wake up; anything since then is lost on quitting. A save
+  holds the day, cash, where you stand, the front door, the shelf, binder,
+  pickups already taken, the delivery boxes and the whole card universe
+  (`scripts/game/game_state.gd`). Anything new which changes during play needs
+  adding there. Saves made before boosters had a series cannot be read. On Windows
+  `user://` is `%APPDATA%\Godot\app_userdata\Holo Dread`.
+- **Card universe**: each new game makes every physical card once, as described
+  in `CARD_GUIDE.md`: series A–M, types 1–13 and 16 finishes, about 59,000
+  cards (`CardUniverse`, `scripts/cards/card_universe.gd`). After choosing a
+  slot you can type a **seed**, or leave it blank for a random one; the pause
+  menu shows it. The same seed gives the same cards, rarities and packs.
+  Rarity comes from how many copies of a card and finish exist: a lone copy is
+  **Single issue**, and the rest are ranked scarcest first (ties broken by the
+  seed), filling each rarity to its "1 in N" share of all cards. So equal counts
+  can fall either side of a boundary, and a scarcer finish is not always a
+  rarer card. **Unknown** is unused. Cards are never made again: packs and
+  pickups only change who owns them. A card's face is the template frame with its
+  name, such as `A-01`, printed at runtime (`scripts/cards/card_face.gd`).
+- **Collector market**: each night ten other collectors (A–J) open a 10-card pack
+  each, of a random series, from the same unopened supply you draw from
+  (`CollectorMarket`, `scripts/market/collector_market.gd`). Each has a favourite
+  series and finish.
+  They keep favourites and some other new cards, list spares and the rest, buy
+  from one another, and take back anything unsold after a week. **Market
+  research** on the computer shows the supply, last night's totals, news of the
+  rarest cards and the latest sales. Prices are stand-ins fixed by rarity
+  (`PLACEHOLDER_PRICES`) until valuation is designed, collectors have unlimited
+  money, and you cannot trade with them yet. The counts and chances are
+  variables at the top of the script.
 - **WASD**: walk; **mouse**: look. A faint crosshair marks what you are aiming
   at; it is hidden while you are looking at or using something.
 - **E** or **left click**: interact with what you are looking at,
@@ -35,26 +73,23 @@ The portable Windows editor is installed under
   it and catch the light, and click it to flip it. Clicking away, **E** or
   **Escape** puts it back; **E** or **Escape** again stands you up.
   Click the arrows, press **A**/**D** or the arrow keys, or scroll to turn the
-  page. **Series tabs** run along the bottom (Void, Furniture, Polkaman) and the
-  open series' **card tabs** down the right, with `+` for a card's good versions
-  and `-` for its bad ones. Series, cards and versions not yet seen are not
-  shown: each version has its own pocket, which stays blank until then.
+  page. **Series tabs** run along the bottom (A–M) and the open series' **card
+  tabs** down the right, with `+` for a card's good versions and `-` for its bad
+  ones. Series, cards and versions not yet seen are not shown: each version has
+  its own pocket, which stays blank until then, and counts any spare copies.
   The good versions are Standard, Foil, Holo, Reverse holo, Cosmos, Cracked
   ice, Rainbow and Gold; the bad ones B&W, Misprint, Cursed, Mascara rain, Black
-  mould, Dot matrix, Double cursed and Deep black. You start with all sixteen of
-  the Void Drake, from the `cards` list of `scenes/card_binder.tscn`. Each card
-  is a `CardData` entry (art, series, card name and finish). The finishes, card
-  back and glow are drawn by `shaders/card.gdshader`.
+  mould, Dot matrix, Double cursed and Deep black. The binder starts empty. The
+  finishes, card back and glow are drawn by `shaders/card.gdshader`.
 - **Card pickups**: cards are lying on the side table and the desk, and their
   edge glows while the crosshair is on them. **Left click** or press **E** to
   pick one up and look at it. A third is found by searching the small box (**E**
   on "Check boxes"). A card is then held up: click it to flip it, then **Add to
   Collection** (or **E**) to file it in the binder, or **Drop** (or **Escape**)
   to leave it where it was. Each is a `CardPickup` node under `CardPickups` in
-  `scenes/bedroom.tscn`, with its own `CardData`, which can also give a region of
-  a shared image. To stash one in something with dialogue, hide it, clear its
-  collision layer and set it as that node's `hidden_card`. The collection is not
-  saved between runs.
+  `scenes/bedroom.tscn`, and is given a random Common or Rare from the universe.
+  To stash one in something with dialogue, hide it, clear its collision layer
+  and set it as that node's `hidden_card`.
 - **Booster packs**: kept in three open boxes on the wall shelf; aim at them and
   press **E** ("Check boxes") for a close-up, then click any pack you can see to
   take it out (**Put back**, **E** or **Esc** returns it). A loose pack on the
@@ -62,26 +97,27 @@ The portable Windows editor is installed under
   `scripts/booster/booster_viewer.gd`): click it to flip it, then **Add to
   Collection** (or **E**) to send it to the shelf, or **Drop** (or **Esc**) to
   leave it where it was. The `BoosterShelf` node
-  (`scripts/booster/booster_shelf.gd`) starts with one of each finish for
-  testing (`starting_packs`), and each pickup is a `BoosterPickup`
-  (`scripts/booster/booster_pickup.gd`) with its `pack` scene. The finishes are
-  in `assets/ours/packs`. Packs are not saved between runs.
+  (`scripts/booster/booster_shelf.gd`) starts empty. Every pack is of one series
+  (`Booster`), named when it is held up; the loose pack is series A. Each pickup
+  is a `BoosterPickup` (`scripts/booster/booster_pickup.gd`) with its `pack`
+  scene and `series`. The pack designs are in `assets/ours/packs`.
 - **Opening packs**: whenever a pack is held up (from the shelf, the desk or a
   parcel), choose **Shuffle open** (**1**: the front two cards go to the back),
   **Open** (**2**: as packed) or **Reverse open** (**3**: back card first). The
   top is sliced off, the cards are drawn out face down, the sleeve is destroyed
   and each card is turned over (click or **E** for the next). There is no
-  backing out; every card goes into the binder. For now every pack holds the
-  same 17 Void Drakes (`PackOpener`, `scripts/booster/pack_opener.gd`): two
-  Standard, then one of each other finish, ending on Deep black.
+  backing out; every card goes into the binder. A pack is ten cards taken from
+  its series' unopened supply when it is opened, at least one of them Rare
+  or better, packed with the rarest at the back (`PackOpener`,
+  `scripts/booster/pack_opener.gd`).
 - **Trade boxes**: two open boxes by the door, with handwritten "Buys" and
   "Selling" notes (`assets/ours/trade_box.tscn`).
 - **Deliveries**: sleeping puts both boxes outside the door (`Delivery`,
   `scripts/delivery.gd`). The selling box is emptied, and up to five of the
-  `packs_on_order` arrive in a parcel in the buys box; any more wait for the
+  packs on order arrive in a parcel in the buys box; any more wait for the
   next night. Open the door and press **E** on either box to bring both in. For
-  testing, five packs are on order and a booster is in the selling box. Nothing
-  can be bought or sold yet.
+  testing, five packs of random series are on order (`test_order`) and a booster
+  is in the selling box. Nothing can be bought or sold yet.
 - **Parcels**: pick one up from the buys box, then **Open** (or **E**) or
   **Drop** (or **Esc**). Opening lifts the packs out one at a time: **Add to
   Collection** sends one to the shelf and **Drop** returns it to the parcel. An
@@ -94,15 +130,15 @@ The portable Windows editor is installed under
 - **Desk calendar**: on top of the PC, showing the weekday and day number. The
   game starts on `MON 1`, with a seven-day week. Set `day` on `DeskCalendar`
   (`scripts/desk_calendar.gd`) to change it, which announces the new day;
-  sleeping adds a day. It is not saved between runs, and there are no years.
+  sleeping adds a day. There are no years.
 - **Cash**: floating foil text top right, swaying like the cards, in whole dollars,
   starting at $37. It is hidden
     along with the controls line at the computer and in the card screens; the
     terminal shows the same amount as **Funds** in its header. Set
-  `cash` on `HUD/Cash` (`scripts/cash_label.gd`) to change it; nothing spends or
-  saves it yet.
-- **Escape**: leave a view or the computer, close dialogue, or release the
-  cursor; **left click**: capture it again.
+  `cash` on `HUD/Cash` (`scripts/cash_label.gd`) to change it; nothing spends it
+  yet.
+- **Escape**: leave a view or the computer, close dialogue, or open the pause
+  menu; **left click**: capture the cursor if it has been released.
 - All three phases of `BEDROOM_INTERACTIONS.md` are in, without the optional
   sounds: the door, both posters, the window (leaving it fogs the
   glass briefly), the computer, the wardrobe and the boxes, which are all empty
@@ -145,6 +181,8 @@ importing the project in Godot:
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --fixed-fps 60 --script res://tests/bedroom_smoke.gd
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/exterior_smoke.gd
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --fixed-fps 60 --script res://tests/interaction_smoke.gd
+& "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --fixed-fps 60 --script res://tests/menu_smoke.gd
+& "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/universe_smoke.gd
 ```
 
 

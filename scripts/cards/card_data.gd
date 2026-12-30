@@ -24,6 +24,10 @@ const FIRST_BAD := Finish.BLACK_AND_WHITE
 ## the art is one card with a thin black margin.
 @export var region := Rect2()
 
+## Which physical card of the universe this is, and how scarce it is there.
+var id := -1
+var rarity := -1
+
 
 func get_finish_name() -> String:
 	return FINISH_NAMES[finish]
@@ -34,7 +38,8 @@ func is_bad() -> bool:
 
 
 func get_label() -> String:
-	return card_name if finish == Finish.STANDARD else "%s · %s" % [card_name, get_finish_name()]
+	var label := card_name if finish == Finish.STANDARD else "%s · %s" % [card_name, get_finish_name()]
+	return label if rarity < 0 else "%s · %s" % [label, CardUniverse.RARITY_NAMES[rarity]]
 
 
 ## The part of the art holding the card, as a fraction of the whole.

@@ -3,6 +3,8 @@ extends CanvasLayer
 ## The collection, laid out as a binder spread. Clicking a sleeve takes that
 ## card out into the viewer.
 
+signal added(card: CardData)
+
 const OPEN_TIME := 0.35
 const CLOSE_TIME := 0.25
 ## Each half of a page turn.
@@ -19,6 +21,8 @@ var spread := 0
 ## One spread for each set of each card seen: its series, name, whether it is
 ## the bad set, and a slot per version which stays null until seen.
 var _pages: Array[Dictionary] = []
+## How many copies are held of each card and finish.
+var _copies := {}
 var _pockets: Array[Button] = []
 var _sleeved: Array[ColorRect] = []
 var _time := 0.0
@@ -33,7 +37,7 @@ var _turn_tween: Tween
 @onready var _next: Button = $Root/Next
 @onready var _count: Label = $Root/Count
 @onready var _series_tabs: HBoxContainer = %SeriesTabs
-@onready var _card_tabs: VBoxContainer = %CardTabs
+@onready var _card_tabs: GridContainer = %CardTabs
 
 
 func _ready() -> void:
@@ -52,6 +56,7 @@ func _ready() -> void:
 
 func add(card: CardData) -> void:
 	cards.append(card)
+	added.emit(card)
 
 
 ## The binder grows out of origin, a screen position.
@@ -207,16 +212,13 @@ func _spread_count() -> int:
 	return maxi(1, _pages.size())
 
 
-## Series and cards are listed in the order first seen, good sets before bad.
+## Series and cards are listed in order, good sets before bad.
 func _build_pages() -> void:
 	var found := {}
-	var series_seen: Array[String] = []
-	var names_seen: Array[String] = []
+	_copies.clear()
 	for card in cards:
-		if card.series not in series_seen:
-			series_seen.append(card.series)
-		if card.card_name not in names_seen:
-			names_seen.append(card.card_name)
+		var copy := [card.card_name, card.finish]
+		_copies[copy] = _copies.get(copy, 0) + 1
 		var key := [card.series, card.card_name, card.is_bad()]
 		if not found.has(key):
 			var slots := []
@@ -225,7 +227,7 @@ func _build_pages() -> void:
 		found[key].slots[card.finish % POCKETS_PER_SPREAD] = card
 	_pages.assign(found.values())
 	var rank := func(page: Dictionary) -> Array:
-		return [series_seen.find(page.series), names_seen.find(page.name), int(page.bad)]
+		return [page.series, page.name, int(page.bad)]
 	_pages.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank.call(a) < rank.call(b))
 
 
@@ -241,6 +243,8 @@ func _fill() -> void:
 		var caption: Label = _pockets[i].get_parent().get_child(1)
 		# A blank line keeps unseen pockets the same height.
 		caption.text = card.get_finish_name() if card else " "
+		if card and _copies[[card.card_name, card.finish]] > 1:
+			caption.text += " x%d" % _copies[[card.card_name, card.finish]]
 		if card:
 			card.apply(_sleeved[i].material)
 			# A leak has to lie over the page and captions around it.

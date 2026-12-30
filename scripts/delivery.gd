@@ -11,8 +11,10 @@ extends Node
 @export var selling_doorstep: Marker3D
 ## Lights the side of the boxes facing the door, while they are out there.
 @export var doorstep_light: Light3D
-## Booster packs bought but not yet delivered. Some to start with, for testing.
-@export var packs_on_order: Array[PackedScene] = []
+## Booster packs bought but not yet delivered.
+var packs_on_order: Array[Booster] = []
+## Designs on order when a new game starts, for testing.
+@export var test_order: Array[PackedScene] = []
 ## Put in the selling box at the start, for testing.
 @export var test_sale: PackedScene
 ## What a delivered parcel is opened with.
@@ -41,24 +43,38 @@ func _ready() -> void:
 
 
 func overnight() -> void:
-	for item in selling_box.get_node("Contents").get_children():
-		item.free()
-	var contents := buys_box.get_node("Contents")
+	_clear_sale()
 	if not packs_on_order.is_empty():
-		var parcel := DeliveryParcel.new()
-		parcel.delivery = self
-		parcel.packs.assign(packs_on_order.slice(0, MAX_PACKS))
+		_add_parcel(packs_on_order.slice(0, MAX_PACKS))
 		packs_on_order.assign(packs_on_order.slice(MAX_PACKS))
-		var count := contents.get_child_count()
-		parcel.position = Vector3(0.0, 0.012 + 0.087 * count, 0.0)
-		# The front faces into the room.
-		parcel.rotation.y = PI + (0.12 if count % 2 == 0 else -0.1)
-		contents.add_child(parcel)
 	_place(true)
 
 
 func bring_inside() -> void:
 	_place(false)
+
+
+## The packs in each parcel still in the buys box.
+func get_parcels() -> Array:
+	var parcels := []
+	for parcel: DeliveryParcel in buys_box.get_node("Contents").get_children():
+		if not parcel.is_queued_for_deletion():
+			parcels.append(parcel.packs)
+	return parcels
+
+
+## Whether there is still something for sale in the selling box.
+func has_sale() -> bool:
+	return selling_box.get_node("Contents").get_child_count() > 0
+
+
+## Puts a saved game's boxes back as they were, in place of the starting ones.
+func restore(parcels: Array, selling_full: bool, outside: bool) -> void:
+	if not selling_full:
+		_clear_sale()
+	for packs: Array[Booster] in parcels:
+		_add_parcel(packs)
+	_place(outside)
 
 
 ## Whether any booster packs are still waiting in the buys box.
@@ -87,6 +103,23 @@ func _place(outside: bool) -> void:
 	for handle in _handles:
 		handle.enabled = outside
 		handle.collision_layer = Interactable.LAYER if outside else 0
+
+
+func _add_parcel(packs: Array[Booster]) -> void:
+	var contents := buys_box.get_node("Contents")
+	var parcel := DeliveryParcel.new()
+	parcel.delivery = self
+	parcel.packs.assign(packs)
+	var count := contents.get_child_count()
+	parcel.position = Vector3(0.0, 0.012 + 0.087 * count, 0.0)
+	# The front faces into the room.
+	parcel.rotation.y = PI + (0.12 if count % 2 == 0 else -0.1)
+	contents.add_child(parcel)
+
+
+func _clear_sale() -> void:
+	for item in selling_box.get_node("Contents").get_children():
+		item.free()
 
 
 ## Sits just proud of the box, so that aiming at it finds this first.

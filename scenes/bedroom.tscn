@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" uid="uid://bwqmea6ytl33b" path="res://assets/kaykit_furniture/book_set.gltf" id="9_books"]
 [ext_resource type="PackedScene" uid="uid://budx5e6u3l6jq" path="res://assets/kaykit_furniture/rug_rectangle_A.gltf" id="10_rug"]
 [ext_resource type="PackedScene" path="res://scenes/window_view.tscn" id="11_window_view"]
+[ext_resource type="Script" path="res://scripts/game/pause_menu.gd" id="69_pause"]
+[ext_resource type="Script" path="res://scripts/game/game_state.gd" id="70_state"]
 [ext_resource type="Shader" uid="uid://rbxltor2hjnh" path="res://shaders/exterior_sky.gdshader" id="12_sky_shader"]
 [ext_resource type="Texture2D" uid="uid://c5p4b28ku7n6f" path="res://assets/BeforetheStorm/before_the_storm_4k.png" id="13_sky_texture"]
 [ext_resource type="PackedScene" uid="uid://cf4c2l5y67sdo" path="res://assets/lowpoly_props/Mesh_Computer_Keyboard_01.fbx" id="14_keyboard"]
@@ -40,10 +42,7 @@
 [ext_resource type="PackedScene" path="res://scenes/card_viewer.tscn" id="39_viewer"]
 [ext_resource type="Script" path="res://scripts/cards/binder_interactable.gd" id="40_cards"]
 [ext_resource type="PackedScene" path="res://scenes/card_binder.tscn" id="41_binder"]
-[ext_resource type="Script" path="res://scripts/cards/card_data.gd" id="43_carddata"]
 [ext_resource type="Script" path="res://scripts/cards/card_pickup.gd" id="44_pickup"]
-[ext_resource type="Texture2D" path="res://assets/cards/funinture_packs/chair and empty boxes.png" id="45_sheet"]
-[ext_resource type="Texture2D" path="res://assets/cards/polkaman/blaze_rexy.png" id="46_rexy"]
 [ext_resource type="Script" path="res://scripts/cash_label.gd" id="47_cash"]
 [ext_resource type="Shader" path="res://shaders/float_text.gdshader" id="48_float"]
 [ext_resource type="PackedScene" path="res://scenes/desk_calendar.tscn" id="49_calendar"]
@@ -66,7 +65,6 @@
 [ext_resource type="PackedScene" path="res://scenes/parcel_viewer.tscn" id="66_parcelviewer"]
 [ext_resource type="PackedScene" path="res://scenes/pack_opener.tscn" id="67_opener"]
 [ext_resource type="Script" path="res://scripts/booster/booster_shelf_interactable.gd" id="68_shelfspot"]
-[ext_resource type="Texture2D" path="res://assets/cards/void_packs/sample_1.png" id="69_drake"]
 
 [sub_resource type="ShaderMaterial" id="DayFloat"]
 shader = ExtResource("48_float")
@@ -79,34 +77,6 @@ shader = ExtResource("48_float")
 shader_parameter/yaw_amount = 0.12
 shader_parameter/pitch_amount = 0.1
 shader_parameter/bob = 1.0
-
-[sub_resource type="Resource" id="ChairCard"]
-script = ExtResource("43_carddata")
-art = ExtResource("45_sheet")
-series = "Furniture"
-card_name = "Chair"
-region = Rect2(11, 264, 494, 902)
-
-[sub_resource type="Resource" id="PackCard"]
-script = ExtResource("43_carddata")
-art = ExtResource("69_drake")
-series = "Void"
-card_name = "Drake"
-
-[sub_resource type="Resource" id="BoxesCard"]
-script = ExtResource("43_carddata")
-art = ExtResource("45_sheet")
-series = "Furniture"
-card_name = "Empty Boxes"
-region = Rect2(525, 264, 492, 903)
-
-[sub_resource type="Resource" id="RexyCard"]
-script = ExtResource("43_carddata")
-art = ExtResource("46_rexy")
-finish = 2
-series = "Polkaman"
-card_name = "Blaze Rexy"
-region = Rect2(15, 16, 996, 1490)
 
 [sub_resource type="BoxShape3D" id="BooksArea"]
 size = Vector3(0.42, 0.28, 0.22)
@@ -786,7 +756,6 @@ mesh = SubResource("ShelfBracket")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.63, 1.54, -1.6)
 script = ExtResource("53_boostershelf")
 finishes = Array[PackedScene]([ExtResource("55_standard"), ExtResource("56_light"), ExtResource("57_holo"), ExtResource("58_pastel"), ExtResource("59_rare"), ExtResource("60_noir")])
-starting_packs = Array[PackedScene]([ExtResource("55_standard"), ExtResource("56_light"), ExtResource("57_holo"), ExtResource("58_pastel"), ExtResource("59_rare"), ExtResource("60_noir")])
 box_material = SubResource("Cardboard")
 
 [node name="Light" type="OmniLight3D" parent="BoosterShelf"]
@@ -857,7 +826,7 @@ selling_box = NodePath("../SellingBox/Box")
 buys_doorstep = NodePath("BuysDoorstep")
 selling_doorstep = NodePath("SellingDoorstep")
 test_sale = ExtResource("55_standard")
-packs_on_order = Array[PackedScene]([ExtResource("55_standard"), ExtResource("56_light"), ExtResource("57_holo"), ExtResource("58_pastel"), ExtResource("59_rare")])
+test_order = Array[PackedScene]([ExtResource("55_standard"), ExtResource("56_light"), ExtResource("57_holo"), ExtResource("58_pastel"), ExtResource("59_rare")])
 parcel_viewer = NodePath("../ParcelViewer")
 booster_viewer = NodePath("../BoosterViewer")
 shelf = NodePath("../BoosterShelf")
@@ -1162,7 +1131,7 @@ theme_override_colors/font_shadow_color = Color(0.06, 0.02, 0.09, 1)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 16
-text = "WASD  walk    |    Mouse  look    |    E / Click  interact    |    Esc  release cursor    |    Click  recapture"
+text = "WASD  walk    |    Mouse  look    |    E / Click  interact    |    Esc  menu"
 
 [node name="Cash" type="Label" parent="HUD"]
 material = SubResource("CashFloat")
@@ -1186,8 +1155,9 @@ script = ExtResource("47_cash")
 
 [node name="InteractionUI" parent="." instance=ExtResource("27_ui")]
 
-[node name="ComputerUI" parent="." node_paths=PackedStringArray("wallet") instance=ExtResource("32_computer_ui")]
+[node name="ComputerUI" parent="." node_paths=PackedStringArray("wallet", "game") instance=ExtResource("32_computer_ui")]
 wallet = NodePath("../HUD/Cash")
+game = NodePath("../GameState")
 
 [node name="CardViewer" parent="." instance=ExtResource("39_viewer")]
 
@@ -1197,9 +1167,9 @@ opener = NodePath("../PackOpener")
 
 [node name="ParcelViewer" parent="." instance=ExtResource("66_parcelviewer")]
 
-[node name="PackOpener" parent="." node_paths=PackedStringArray("binder") instance=ExtResource("67_opener")]
-card = SubResource("PackCard")
+[node name="PackOpener" parent="." node_paths=PackedStringArray("binder", "game") instance=ExtResource("67_opener")]
 binder = NodePath("../CardBinder")
+game = NodePath("../GameState")
 
 [node name="CardBinder" parent="." node_paths=PackedStringArray("viewer") instance=ExtResource("41_binder")]
 viewer = NodePath("../CardViewer")
@@ -1226,21 +1196,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.92, 0.286, -2.44)
 visible = false
 script = ExtResource("44_pickup")
 collision_layer = 0
-card = SubResource("BoxesCard")
 binder = NodePath("../../CardBinder")
 hud = NodePath("../../HUD")
 
 [node name="SideTableCard" type="Area3D" parent="CardPickups" node_paths=PackedStringArray("binder", "hud")]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -1.4, 0.56, -2.31)
 script = ExtResource("44_pickup")
-card = SubResource("RexyCard")
 binder = NodePath("../../CardBinder")
 hud = NodePath("../../HUD")
 
 [node name="DeskCard" type="Area3D" parent="CardPickups" node_paths=PackedStringArray("binder", "hud")]
 transform = Transform3D(0.94, 0.342, 0, 0, 0, 1, 0.342, -0.94, 0, -0.22, 0.754, 0.59)
 script = ExtResource("44_pickup")
-card = SubResource("ChairCard")
 binder = NodePath("../../CardBinder")
 hud = NodePath("../../HUD")
 
@@ -1528,6 +1495,23 @@ theme_override_constants/shadow_offset_y = 3
 theme_override_font_sizes/font_size = 64
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="PauseMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("interaction", "game")]
+layer = 10
+script = ExtResource("69_pause")
+interaction = NodePath("../Interaction")
+game = NodePath("../GameState")
+
+[node name="GameState" type="Node" parent="." node_paths=PackedStringArray("player", "calendar", "wallet", "shelf", "binder", "delivery", "door", "bed")]
+script = ExtResource("70_state")
+player = NodePath("../Player")
+calendar = NodePath("../DeskCalendar")
+wallet = NodePath("../HUD/Cash")
+shelf = NodePath("../BoosterShelf")
+binder = NodePath("../CardBinder")
+delivery = NodePath("../Delivery")
+door = NodePath("../Door/DoorInteraction")
+bed = NodePath("../SleepSpot")
 
 [editable path="Floor"]
 [editable path="SellingBox"]

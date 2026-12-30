@@ -61,7 +61,7 @@ func _ready() -> void:
 
 
 ## at is the parcel's place in the room, as seen by the player's camera.
-func present(packs: Array[PackedScene], at: Vector3) -> void:
+func present(packs: Array[Booster], at: Vector3) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var view := _root.size
 	_view.size = Vector2i(view)
@@ -96,7 +96,7 @@ func set_menu(on: bool) -> void:
 	_buttons.visible = on
 
 
-func set_packs(packs: Array[PackedScene]) -> void:
+func set_packs(packs: Array[Booster]) -> void:
 	_box.set_packs(packs)
 
 

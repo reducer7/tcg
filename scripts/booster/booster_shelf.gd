@@ -18,39 +18,45 @@ const STACK_SHOWN := 8
 
 ## Slot order, from the viewer's left.
 @export var finishes: Array[PackedScene] = []
-## Packs already in the boxes at the start.
-@export var starting_packs: Array[PackedScene] = []
 @export var box_material: Material
 
-var _packs: Array[PackedScene] = []
+var _packs: Array[Booster] = []
 var _meshes := {}
 var _instances: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
 	_build_boxes()
-	for pack in starting_packs:
-		store(pack)
 
 
-func store(pack: PackedScene) -> void:
+func store(pack: Booster) -> void:
 	_packs.append(pack)
-	_place(pack, count(pack) - 1)
+	_place(pack, count(pack.design) - 1)
 
 
-## Takes one of these packs off the shelf, the rest of its stack moving up.
-func remove(pack: PackedScene) -> void:
-	var index := _packs.rfind(pack)
+## Takes this pack off the shelf, the rest of its stack moving up.
+func remove(pack: Booster) -> void:
+	var index := _packs.find(pack)
 	if index < 0:
 		return
 	_packs.remove_at(index)
+	set_packs(_packs.duplicate())
+
+
+func get_packs() -> Array[Booster]:
+	return _packs.duplicate()
+
+
+## Puts exactly these packs on the shelf.
+func set_packs(packs: Array[Booster]) -> void:
+	_packs = packs
 	for instance in _instances:
 		instance.free()
 	_instances.clear()
 	var placed := {}
 	for kept in _packs:
-		_place(kept, placed.get(kept, 0))
-		placed[kept] = placed.get(kept, 0) + 1
+		_place(kept, placed.get(kept.design, 0))
+		placed[kept.design] = placed.get(kept.design, 0) + 1
 
 
 ## The nearest pack under this point on the camera's screen, or null.
@@ -75,22 +81,23 @@ func get_front_packs() -> Array[MeshInstance3D]:
 	var fronts: Array[MeshInstance3D] = []
 	var seen := []
 	for instance in _instances:
-		if instance.get_meta("pack") not in seen:
-			seen.append(instance.get_meta("pack"))
+		var design: PackedScene = (instance.get_meta("pack") as Booster).design
+		if design not in seen:
+			seen.append(design)
 			fronts.append(instance)
 	return fronts
 
 
-func _place(pack: PackedScene, behind: int) -> void:
-	var slot := finishes.find(pack)
+func _place(pack: Booster, behind: int) -> void:
+	var slot := finishes.find(pack.design)
 	if slot < 0:
-		finishes.append(pack)
+		finishes.append(pack.design)
 		slot = finishes.size() - 1
 
-	if not _meshes.has(pack):
-		_meshes[pack] = bake(pack, self)
+	if not _meshes.has(pack.design):
+		_meshes[pack.design] = bake(pack.design, self)
 	var instance := MeshInstance3D.new()
-	instance.mesh = _meshes[pack]
+	instance.mesh = _meshes[pack.design]
 	# Two slots to a box, filled from +Z, which is the viewer's left.
 	var box := slot / 2 % BOXES
 	var side := 1.0 if slot % 2 == 0 else -1.0
@@ -104,8 +111,11 @@ func _place(pack: PackedScene, behind: int) -> void:
 	_instances.append(instance)
 
 
-func count(pack: PackedScene = null) -> int:
-	return _packs.size() if pack == null else _packs.count(pack)
+## How many packs there are, or how many in one design.
+func count(design: PackedScene = null) -> int:
+	if design == null:
+		return _packs.size()
+	return _packs.filter(func(pack: Booster) -> bool: return pack.design == design).size()
 
 
 ## Merges a pack's many foil and crimp nodes into one mesh, a surface per

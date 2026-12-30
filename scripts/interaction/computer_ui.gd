@@ -6,6 +6,8 @@ signal stand_up_requested
 
 ## Where the player's money is kept.
 @export var wallet: CashLabel
+## Whose market the research app reports on.
+@export var game: GameState
 
 const OPEN_TIME := 0.4
 const CLOSE_TIME := 0.3
@@ -15,8 +17,10 @@ const DESCRIPTIONS := {
 	"Buy": "Browse products and inspect listings.",
 	"Sell": "View owned cards and list items.",
 	"Messages": "Read contacts and notifications.",
-	"Research": "View sample card market data.",
+	"Research": "",
 }
+## The most news and sales the research app lists.
+const REPORT_LINES := 8
 
 @onready var _backdrop: Control = $Desktop/Backdrop
 @onready var _frame: Control = $Desktop/Frame
@@ -28,7 +32,10 @@ const DESCRIPTIONS := {
 @onready var _app: Control = $Desktop/Frame/Workspace/Lines/App
 @onready var _back: Button = $Desktop/Frame/Workspace/Lines/App/Bar/Back
 @onready var _heading: Label = $Desktop/Frame/Workspace/Lines/App/Bar/Heading
+@onready var _body: Control = $Desktop/Frame/Workspace/Lines/App/Body
 @onready var _description: Label = $Desktop/Frame/Workspace/Lines/App/Body/Description
+@onready var _report: ScrollContainer = $Desktop/Frame/Workspace/Lines/App/Report
+@onready var _report_text: Label = $Desktop/Frame/Workspace/Lines/App/Report/Text
 @onready var _footer: Label = $Desktop/Frame/Workspace/Lines/Footer
 
 ## How far the desktop has grown: 0 sits on the monitor, 1 is fully open.
@@ -108,10 +115,52 @@ func _show_app(app: Button) -> void:
 	_current = app
 	_heading.text = app.text
 	_description.text = DESCRIPTIONS[app.name]
+	var research := app.name == &"Research" and game != null
+	_body.visible = not research
+	_report.visible = research
+	if research:
+		_report_text.text = _market_report()
+		_report.scroll_vertical = 0
 	_home.hide()
 	_app.show()
 	_footer.text = "[Esc] Back to Home"
 	_focus()
+
+
+func _market_report() -> String:
+	var universe := game.universe
+	var market := game.market
+	var lines: PackedStringArray = [
+		"Unopened supply: %d of %d cards" % [universe.state.count(CardUniverse.State.SUPPLY), universe.size()],
+		"Discovered: %d cards" % universe.discovered.count(1),
+		"Listed for sale: %d cards" % market.listings.size(),
+	]
+	if market.last_night.is_empty():
+		lines.append("\nThe other collectors have not traded yet. Check back tomorrow.")
+		return "\n".join(lines)
+	lines.append("Last night: %d packs opened, %d cards listed, %d sold" % [
+			market.last_night.opened, market.last_night.listed, market.last_night.sold])
+
+	lines.append("\nNEWS")
+	for event: Array in _latest(market.events):
+		lines.append("Day %d - %s" % event)
+	if market.events.is_empty():
+		lines.append("Nothing remarkable yet.")
+
+	lines.append("\nLATEST SALES (stand-in prices)")
+	for sale: Array in _latest(market.sales):
+		var id: int = sale[1]
+		lines.append("Day %d - %s %s, %s to %s, $%d" % [sale[0], universe.name_of(id),
+				CardData.FINISH_NAMES[universe.finish_of(id)], CollectorMarket.collector_name(sale[2]),
+				CollectorMarket.collector_name(sale[3]), sale[4]])
+	return "\n".join(lines)
+
+
+## The newest entries, newest first.
+static func _latest(entries: Array) -> Array:
+	var latest := entries.slice(-REPORT_LINES)
+	latest.reverse()
+	return latest
 
 
 # Gives the keyboard somewhere to start once the desktop is usable.

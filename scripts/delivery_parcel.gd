@@ -6,7 +6,7 @@ extends Interactable
 
 enum Stage { CHOOSING, BUSY, PACK }
 
-var packs: Array[PackedScene] = []
+var packs: Array[Booster] = []
 var delivery: Delivery
 var box := ParcelBox.new()
 
