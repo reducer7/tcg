@@ -2,7 +2,7 @@ class_name InteractionManager
 extends Node
 ## Owns the player's interaction state, and handles E and Escape.
 
-enum State { WALKING, INSPECTING, SEATED, DIALOGUE, HIDING, BROWSING }
+enum State { WALKING, INSPECTING, SEATED, DIALOGUE, HIDING, BROWSING, CHOOSING, SLEEPING }
 
 @export var player: CharacterBody3D
 @export var detector: InteractionDetector
@@ -14,6 +14,7 @@ var _targeted: Interactable
 var _inspected: InspectInteractable
 var _held: CardPickup
 var _returning := false
+var _mouse_mode := Input.MOUSE_MODE_CAPTURED
 
 
 func _physics_process(_delta: float) -> void:
@@ -45,7 +46,8 @@ func _input(event: InputEvent) -> void:
 	if event.physical_keycode == KEY_E:
 		_use()
 	elif (event.keycode == KEY_ESCAPE or event.physical_keycode == KEY_ESCAPE) and state != State.WALKING:
-		_back()
+		if state != State.SLEEPING:
+			_back()
 		get_viewport().set_input_as_handled()
 
 
@@ -58,15 +60,17 @@ func _use() -> void:
 		_back()
 	elif state == State.DIALOGUE and not ui.advance_dialogue():
 		end_interaction()
+	elif state == State.CHOOSING:
+		ui.press_choice()
 	get_viewport().set_input_as_handled()
 
 
-## The computer and card screens handle their own clicks. While walking, the
+## The computer, card screens and choices handle their own clicks. While walking, the
 ## click which recaptures the mouse does nothing else.
 func _takes_click() -> bool:
 	if state == State.WALKING:
 		return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	return state not in [State.SEATED, State.BROWSING]
+	return state not in [State.SEATED, State.BROWSING, State.CHOOSING]
 
 
 ## Steps back within the view if it can, and otherwise leaves it.
@@ -93,6 +97,19 @@ func show_dialogue(lines: PackedStringArray) -> void:
 		ui.open_dialogue(lines)
 
 
+## Offers a menu of labels, then uses the interactable picked. A null one just closes.
+func choose(options: Dictionary) -> void:
+	if not change_state(State.CHOOSING):
+		return
+	_mouse_mode = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	ui.show_hint("[Esc] Cancel")
+	ui.open_choice(PackedStringArray(options.keys()), func(label: String) -> void:
+		end_interaction()
+		if options[label]:
+			options[label].interact(self))
+
+
 ## Holds a found card up without moving the camera.
 func hold(pickup: CardPickup) -> void:
 	if change_state(State.BROWSING):
@@ -116,6 +133,11 @@ func end_interaction() -> void:
 		_held.put_away()
 		_held = null
 		change_state(State.WALKING)
+	elif state == State.CHOOSING:
+		ui.close_choice()
+		ui.show_hint("")
+		Input.mouse_mode = _mouse_mode
+		change_state(State.WALKING)
 	elif state == State.DIALOGUE:
 		ui.close_dialogue()
 		change_state(State.WALKING)
@@ -124,6 +146,8 @@ func end_interaction() -> void:
 		var delay := _inspected.leaving()
 		ui.show_hint("")
 		camera_controller.release(delay).tween_callback(func() -> void:
+			var view := _inspected
 			_returning = false
 			_inspected = null
-			change_state(State.WALKING))
+			change_state(State.WALKING)
+			view.left())

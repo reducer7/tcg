@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/ours/booster_pack_frame.tscn" id="1_frame"]
+[ext_resource type="Shader" path="res://shaders/holo_foil.gdshader" id="2_holo"]
+
+[sub_resource type="ShaderMaterial" id="Body"]
+shader = ExtResource("2_holo")
+shader_parameter/base_color = Color(0.86, 0.76, 0.9, 1)
+shader_parameter/strength = 0.3
+shader_parameter/bands = 5.0
+shader_parameter/glow = 0.1
+
+[sub_resource type="ShaderMaterial" id="Bright"]
+shader = ExtResource("2_holo")
+shader_parameter/base_color = Color(1, 0.92, 0.96, 1)
+shader_parameter/strength = 0.3
+shader_parameter/bands = 8.0
+shader_parameter/glow = 0.2
+
+[sub_resource type="ShaderMaterial" id="Shadow"]
+shader = ExtResource("2_holo")
+shader_parameter/base_color = Color(0.66, 0.54, 0.72, 1)
+shader_parameter/strength = 0.3
+shader_parameter/bands = 8.0
+shader_parameter/glow = 0.08
+
+[node name="BoosterSpecialPastel" instance=ExtResource("1_frame")]
+finish_name = "Special pastel"
+body_material = SubResource("Body")
+bright_material = SubResource("Bright")
+shadow_material = SubResource("Shadow")

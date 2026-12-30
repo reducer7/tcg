@@ -46,9 +46,33 @@
 [ext_resource type="Texture2D" path="res://assets/cards/polkaman/blaze_rexy.png" id="46_rexy"]
 [ext_resource type="Script" path="res://scripts/cash_label.gd" id="47_cash"]
 [ext_resource type="Shader" path="res://shaders/float_text.gdshader" id="48_float"]
+[ext_resource type="PackedScene" path="res://scenes/desk_calendar.tscn" id="49_calendar"]
+[ext_resource type="Script" path="res://scripts/day_announcement.gd" id="50_day"]
+[ext_resource type="Script" path="res://scripts/interaction/bed_interactable.gd" id="51_bed"]
+[ext_resource type="Script" path="res://scripts/interaction/sleep_interactable.gd" id="52_sleep"]
+[ext_resource type="Script" path="res://scripts/booster/booster_shelf.gd" id="53_boostershelf"]
+[ext_resource type="Script" path="res://scripts/booster/booster_pickup.gd" id="54_boosterpickup"]
+[ext_resource type="PackedScene" path="res://assets/ours/packs/booster_standard.tscn" id="55_standard"]
+[ext_resource type="PackedScene" path="res://assets/ours/packs/booster_light.tscn" id="56_light"]
+[ext_resource type="PackedScene" path="res://assets/ours/packs/booster_premium_holo.tscn" id="57_holo"]
+[ext_resource type="PackedScene" path="res://assets/ours/packs/booster_special_pastel.tscn" id="58_pastel"]
+[ext_resource type="PackedScene" path="res://assets/ours/packs/booster_rare_gold.tscn" id="59_rare"]
+[ext_resource type="PackedScene" path="res://assets/ours/packs/booster_noir.tscn" id="60_noir"]
+[ext_resource type="PackedScene" path="res://assets/ours/trade_box.tscn" id="61_tradebox"]
+[ext_resource type="Script" path="res://scripts/interaction/door_interactable.gd" id="62_door"]
+[ext_resource type="PackedScene" path="res://assets/ours/hallway.tscn" id="63_hallway"]
+
+[sub_resource type="ShaderMaterial" id="DayFloat"]
+shader = ExtResource("48_float")
+shader_parameter/yaw_amount = 0.04
+shader_parameter/pitch_amount = 0.08
+shader_parameter/bob = 1.0
 
 [sub_resource type="ShaderMaterial" id="CashFloat"]
 shader = ExtResource("48_float")
+shader_parameter/yaw_amount = 0.12
+shader_parameter/pitch_amount = 0.1
+shader_parameter/bob = 1.0
 
 [sub_resource type="Resource" id="ChairCard"]
 script = ExtResource("43_carddata")
@@ -141,7 +165,11 @@ size = Vector3(0.57, 0.46, 0.64)
 size = Vector3(0.5, 0.61, 0.48)
 
 [sub_resource type="BoxShape3D" id="ShelfArea"]
-size = Vector3(0.2, 0.2, 0.7)
+size = Vector3(0.22, 0.22, 0.84)
+
+[sub_resource type="StandardMaterial3D" id="Cardboard"]
+albedo_color = Color(0.42, 0.24, 0.13, 1)
+roughness = 0.95
 
 [sub_resource type="BoxShape3D" id="CatArea"]
 size = Vector3(0.04, 0.85, 0.85)
@@ -316,6 +344,7 @@ environment = SubResource("Environment")
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=590294133]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.875, 2)
+collision_mask = 5
 script = ExtResource("2_player")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player" unique_id=764047726]
@@ -415,9 +444,21 @@ transform = Transform3D(0.04, 0, 0, 0, 2.12, 0, 0, 0, 1.64, 2.77, 1.06, -0.3)
 visible = false
 
 [node name="BackWall" parent="." unique_id=198029587 instance=ExtResource("1_block")]
-transform = Transform3D(5.9, 0, 0, 0, 2.5, 0, 0, 0, 0.2, 0, 1.25, 2.85)
+transform = Transform3D(4.64, 0, 0, 0, 2.5, 0, 0, 0, 0.2, -0.63, 1.25, 2.85)
 
 [node name="Mesh" parent="BackWall" index="0"]
+material_override = SubResource("Wall")
+
+[node name="DoorWallRight" parent="." instance=ExtResource("1_block")]
+transform = Transform3D(0.44, 0, 0, 0, 2.5, 0, 0, 0, 0.2, 2.73, 1.25, 2.85)
+
+[node name="Mesh" parent="DoorWallRight" index="0"]
+material_override = SubResource("Wall")
+
+[node name="DoorWallAbove" parent="." instance=ExtResource("1_block")]
+transform = Transform3D(0.82, 0, 0, 0, 0.46, 0, 0, 0, 0.2, 2.1, 2.27, 2.85)
+
+[node name="Mesh" parent="DoorWallAbove" index="0"]
 material_override = SubResource("Wall")
 
 [node name="WindowLeftWall" parent="." unique_id=2103106835 instance=ExtResource("1_block")]
@@ -488,12 +529,6 @@ mesh = SubResource("ExteriorSkin")
 
 [node name="ExteriorRightAbove" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.01, 0, 0, 0, 0.34, 0, 0, 0, 1.68, 2.955, 2.33, -0.3)
-material_override = SubResource("ExteriorWall")
-cast_shadow = 0
-mesh = SubResource("ExteriorSkin")
-
-[node name="ExteriorBack" type="MeshInstance3D" parent="." unique_id=1915744756]
-transform = Transform3D(5.9, 0, 0, 0, 2.5, 0, 0, 0, 0.01, 0, 1.25, 2.955)
 material_override = SubResource("ExteriorWall")
 cast_shadow = 0
 mesh = SubResource("ExteriorSkin")
@@ -582,17 +617,70 @@ transform = Transform3D(0.08, 0, 0, 0, 1.2, 0, 0, 0, 0.14, 1.19, 1.5, -2.74)
 [node name="Mesh" parent="WindowFrameRight" index="0"]
 material_override = SubResource("Trim")
 
-[node name="Door" parent="." unique_id=1374563246 instance=ExtResource("1_block")]
-transform = Transform3D(0.82, 0, 0, 0, 2.04, 0, 0, 0, 0.04, 2.1, 1.02, 2.73)
+[node name="Door" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.51, 0, 2.71)
 
-[node name="Mesh" parent="Door" index="0"]
+[node name="Panel" parent="Door" instance=ExtResource("1_block")]
+transform = Transform3D(0.82, 0, 0, 0, 2.04, 0, 0, 0, 0.04, -0.41, 1.02, 0.02)
+
+[node name="Mesh" parent="Door/Panel" index="0"]
 material_override = SubResource("Wood")
 
-[node name="DoorHandle" parent="." unique_id=1683767619 instance=ExtResource("1_block")]
-transform = Transform3D(0.12, 0, 0, 0, 0.03, 0, 0, 0, 0.06, 1.8, 1, 2.68)
+[node name="Handle" parent="Door" instance=ExtResource("1_block")]
+transform = Transform3D(0.12, 0, 0, 0, 0.03, 0, 0, 0, 0.06, -0.71, 1, -0.03)
 
-[node name="Mesh" parent="DoorHandle" index="0"]
+[node name="Mesh" parent="Door/Handle" index="0"]
 material_override = SubResource("Paper")
+
+[node name="OuterHandle" parent="Door" instance=ExtResource("1_block")]
+transform = Transform3D(0.12, 0, 0, 0, 0.03, 0, 0, 0, 0.06, -0.71, 1, 0.07)
+
+[node name="Mesh" parent="Door/OuterHandle" index="0"]
+material_override = SubResource("Paper")
+
+[node name="DoorInteraction" type="Area3D" parent="Door" node_paths=PackedStringArray("hinge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.41, 1.02, 0.02)
+script = ExtResource("62_door")
+hinge = NodePath("..")
+
+[node name="Shape" type="CollisionShape3D" parent="Door/DoorInteraction"]
+shape = SubResource("DoorArea")
+
+[node name="DoorFrame" type="Node3D" parent="."]
+
+[node name="JambLeft" parent="DoorFrame" instance=ExtResource("1_block")]
+transform = Transform3D(0.08, 0, 0, 0, 2.12, 0, 0, 0, 0.07, 1.65, 1.06, 2.715)
+
+[node name="Mesh" parent="DoorFrame/JambLeft" index="0"]
+material_override = SubResource("Trim")
+
+[node name="JambRight" parent="DoorFrame" instance=ExtResource("1_block")]
+transform = Transform3D(0.08, 0, 0, 0, 2.12, 0, 0, 0, 0.07, 2.55, 1.06, 2.715)
+
+[node name="Mesh" parent="DoorFrame/JambRight" index="0"]
+material_override = SubResource("Trim")
+
+[node name="Header" parent="DoorFrame" instance=ExtResource("1_block")]
+transform = Transform3D(0.98, 0, 0, 0, 0.08, 0, 0, 0, 0.07, 2.1, 2.08, 2.715)
+
+[node name="Mesh" parent="DoorFrame/Header" index="0"]
+material_override = SubResource("Trim")
+
+[node name="Hallway" parent="." instance=ExtResource("63_hallway")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 0, 2.95)
+
+[node name="ThresholdFloor" parent="." instance=ExtResource("1_block")]
+transform = Transform3D(0.82, 0, 0, 0, 0.2, 0, 0, 0, 0.4, 2.1, -0.102, 3.05)
+
+[node name="Mesh" parent="ThresholdFloor" index="0"]
+material_override = SubResource("Wood")
+
+[node name="DoorwayBarrier" parent="." instance=ExtResource("1_block")]
+transform = Transform3D(1.2, 0, 0, 0, 2.2, 0, 0, 0, 0.1, 2.1, 1.1, 3.25)
+collision_layer = 4
+
+[node name="Mesh" parent="DoorwayBarrier" index="0"]
+visible = false
 
 [node name="Bed" parent="." unique_id=2082075180 instance=ExtResource("3_bed")]
 transform = Transform3D(0.625, 0, 0, 0, 0.72, 0, 0, 0, 0.6666667, -2.25, 0, -1.73)
@@ -642,6 +730,7 @@ visible = false
 [node name="LampLight" type="OmniLight3D" parent="." unique_id=673255667]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.475, 0.85, -2.505)
 light_color = Color(1, 0.62, 0.27, 1)
+light_cull_mask = 4294967293
 light_energy = 0.423
 light_size = 0.077
 shadow_bias = 0.004
@@ -655,11 +744,13 @@ omni_attenuation = 0.723
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 2, 0.4)
 visible = false
 light_color = Color(1, 0.53, 0.38, 1)
+light_cull_mask = 4294967293
 light_energy = 0.55
 
 [node name="WindowLight" type="OmniLight3D" parent="." unique_id=541591700]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14425415, 1.1655713, -3.448964)
 light_color = Color(0.19, 0.75, 0.8, 1)
+light_cull_mask = 4294967293
 light_energy = 1.315
 omni_range = 2.637
 omni_attenuation = 0.808
@@ -679,29 +770,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.66, 1.45, -1.25)
 material_override = SubResource("Trim")
 mesh = SubResource("ShelfBracket")
 
-[node name="ShelfBox1" parent="." instance=ExtResource("20_box")]
-transform = Transform3D(-0.6, 0, 0, 0, 1.5792, 0, 0, 0, -0.8, -2.63, 1.3039, -1.88)
+[node name="BoosterShelf" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.63, 1.54, -1.6)
+script = ExtResource("53_boostershelf")
+finishes = Array[PackedScene]([ExtResource("55_standard"), ExtResource("56_light"), ExtResource("57_holo"), ExtResource("58_pastel"), ExtResource("59_rare"), ExtResource("60_noir")])
+starting_packs = Array[PackedScene]([ExtResource("55_standard"), ExtResource("56_light"), ExtResource("57_holo"), ExtResource("58_pastel"), ExtResource("59_rare"), ExtResource("60_noir")])
+box_material = SubResource("Cardboard")
 
-[node name="Mesh_Box_01" parent="ShelfBox1" index="0"]
-material_override = SubResource("Palette")
+[node name="Light" type="OmniLight3D" parent="BoosterShelf"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.4, 0.12)
+light_color = Color(0.9, 0.86, 1, 1)
+light_cull_mask = 4294967293
+light_energy = 0.7
+omni_range = 1.1
 
-[node name="ShelfBox2" parent="." instance=ExtResource("20_box")]
-transform = Transform3D(-0.52814, 0, -0.07422, 0, 2.2372, 0, 0.07422, 0, -0.52814, -2.63, 1.2055, -1.62)
-
-[node name="Mesh_Box_01" parent="ShelfBox2" index="0"]
-material_override = SubResource("Palette")
-
-[node name="ShelfBox3" parent="." instance=ExtResource("20_box")]
-transform = Transform3D(-0.56356, 0, 0.07666, 0, 1.0528, 0, -0.05923, 0, -0.72932, -2.63, 1.3826, -1.34)
-
-[node name="Mesh_Box_01" parent="ShelfBox3" index="0"]
-material_override = SubResource("Palette")
-
-[node name="ShelfBox4" parent="." instance=ExtResource("20_box")]
-transform = Transform3D(-0.39126, 0, -0.09703, 0, 0.9212, 0, 0.08316, 0, -0.45647, -2.63, 1.4823, -1.35)
-
-[node name="Mesh_Box_01" parent="ShelfBox4" index="0"]
-material_override = SubResource("Palette")
+[node name="BoosterPickup" type="Area3D" parent="." node_paths=PackedStringArray("shelf")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.388, 0.754, 0.575)
+script = ExtResource("54_boosterpickup")
+pack = ExtResource("57_holo")
+shelf = NodePath("../BoosterShelf")
 
 [node name="CornerBox1" parent="." instance=ExtResource("20_box")]
 transform = Transform3D(1.7291, 0, 0.11161, 0, 5.5271, 0, -0.12091, 0, 1.5961, 2.45, -0.82633, -2.47)
@@ -738,6 +825,22 @@ transform = Transform3D(1.03499, 0, 0.24192, 0, 3.1584, 0, -0.25805, 0, 0.9703, 
 
 [node name="Mesh_Box_01" parent="CornerBox5" index="0"]
 material_override = SubResource("Palette")
+
+[node name="BuysBox" parent="." instance=ExtResource("61_tradebox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, 2.57)
+
+[node name="SellingBox" parent="." instance=ExtResource("61_tradebox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0, 2.57)
+
+[node name="Text" parent="SellingBox/Note" index="2"]
+text = "Selling"
+
+[node name="TradeLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.16, 1.2, 2.1)
+light_color = Color(1, 0.9, 0.78, 1)
+light_cull_mask = 4294967293
+light_energy = 0.6
+omni_range = 1.4
 
 [node name="BoxCollision1" parent="." instance=ExtResource("1_block")]
 transform = Transform3D(0.56, 0, 0, 0, 0.72, 0, 0, 0, 0.52, 2.46, 0.36, -2.47)
@@ -870,6 +973,7 @@ material_override = SubResource("Trim")
 [node name="MonitorLight" type="OmniLight3D" parent="." unique_id=501651090]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4415061, 1.0464607, 0.25790042)
 light_color = Color(0.33120832, 0.8, 0.79403156, 1)
+light_cull_mask = 4294967293
 light_energy = 0.45
 light_indirect_energy = 0.692
 shadow_enabled = true
@@ -904,6 +1008,9 @@ transform = Transform3D(0, 0, -0.97778, 0, 0.87374, 0, 0.81876, 0, 0, 1.19183, 0
 
 [node name="Mesh_PC_01" parent="PCTower" index="0" unique_id=619201063]
 material_override = SubResource("TowerCase")
+
+[node name="DeskCalendar" parent="." instance=ExtResource("49_calendar")]
+transform = Transform3D(0.6883, 0, -0.983, 0, 1.2, 0, 0.983, 0, 0.6883, 1.21, 1.2, 0.41)
 
 [node name="PowerLED" type="MeshInstance3D" parent="." unique_id=550669337]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.21, 0.924, 0.545)
@@ -1196,6 +1303,30 @@ wardrobe = NodePath("../WardrobeInteraction")
 [node name="Viewpoint" type="Marker3D" parent="HidingSpot"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
+[node name="BedInteraction" type="Area3D" parent="." node_paths=PackedStringArray("sleep_spot", "hiding_spot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.23, 0.38, -1.73)
+script = ExtResource("51_bed")
+prompt = "Use bed"
+sleep_spot = NodePath("../SleepSpot")
+hiding_spot = NodePath("../BedHidingSpot")
+
+[node name="Shape" type="CollisionShape3D" parent="BedInteraction"]
+shape = SubResource("BedArea")
+
+[node name="SleepSpot" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target", "lying_view", "calendar", "hud")]
+script = ExtResource("52_sleep")
+fov = 70.0
+inspection_target = NodePath("Sitting")
+lying_view = NodePath("Lying")
+calendar = NodePath("../DeskCalendar")
+hud = NodePath("../HUD")
+
+[node name="Sitting" type="Marker3D" parent="SleepSpot"]
+transform = Transform3D(-1, 0, 0, 0, 0.985, 0.174, 0, 0.174, -0.985, -1.95, 1.15, -1.9)
+
+[node name="Lying" type="Marker3D" parent="SleepSpot"]
+transform = Transform3D(-1, 0, 0, 0, 0.574, -0.819, 0, -0.819, -0.574, -2.25, 0.85, -2.3)
+
 [node name="BedHidingSpot" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target", "under_view", "bed", "underside")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.23, 0.38, -1.73)
 collision_layer = 2
@@ -1207,9 +1338,6 @@ inspection_target = NodePath("Crouch")
 under_view = NodePath("UnderView")
 bed = NodePath("../Bed")
 underside = NodePath("../UnderBed")
-
-[node name="Shape" type="CollisionShape3D" parent="BedHidingSpot"]
-shape = SubResource("BedArea")
 
 [node name="Crouch" type="Marker3D" parent="BedHidingSpot"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.23, -0.16, 0.23)
@@ -1297,25 +1425,46 @@ prompt = "Check boxes"
 [node name="Shape" type="CollisionShape3D" parent="BedsideBoxesInteraction"]
 shape = SubResource("BedsideBoxArea")
 
-[node name="ShelfBoxesInteraction" type="Area3D" parent="."]
+[node name="ShelfBoxesInteraction" type="Area3D" parent="." node_paths=PackedStringArray("inspection_target")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.62, 1.62, -1.61)
-script = ExtResource("28_dialogue")
-lines = PackedStringArray("Little boxes. All empty.")
+script = ExtResource("29_inspect")
+fov = 45.0
 prompt = "Check boxes"
+type = 1
+inspection_target = NodePath("Viewpoint")
 
 [node name="Shape" type="CollisionShape3D" parent="ShelfBoxesInteraction"]
 shape = SubResource("ShelfArea")
 
-[node name="DoorInteraction" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 1.02, 2.69)
-script = ExtResource("28_dialogue")
-lines = PackedStringArray("Not sure I want to go out there...")
-prompt = "Open door"
+[node name="Viewpoint" type="Marker3D" parent="ShelfBoxesInteraction"]
+transform = Transform3D(0, -0.292, 0.956, 0, 0.956, 0.292, -1, 0, 0, 0.67, 0.23, 0.01)
 
-[node name="Shape" type="CollisionShape3D" parent="DoorInteraction"]
-shape = SubResource("DoorArea")
+[node name="DayAnnouncement" type="CanvasLayer" parent="." node_paths=PackedStringArray("calendar", "hud", "ui", "interaction")]
+layer = 3
+script = ExtResource("50_day")
+calendar = NodePath("../DeskCalendar")
+hud = NodePath("../HUD")
+ui = NodePath("../InteractionUI")
+interaction = NodePath("../Interaction")
+
+[node name="Text" type="Label" parent="DayAnnouncement"]
+material = SubResource("DayFloat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.89, 0.78, 1)
+theme_override_colors/font_shadow_color = Color(0.06, 0.02, 0.09, 1)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 64
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [editable path="Floor"]
+[editable path="SellingBox"]
 [editable path="Ceiling"]
 [editable path="LeftWall"]
 [editable path="RightWall"]
@@ -1343,8 +1492,16 @@ shape = SubResource("DoorArea")
 [editable path="Wardrobe/HandleNear"]
 [editable path="Wardrobe/Seam"]
 [editable path="CatPosterFrame"]
-[editable path="Door"]
-[editable path="DoorHandle"]
+[editable path="Door/Panel"]
+[editable path="Door/Handle"]
+[editable path="Door/OuterHandle"]
+[editable path="DoorFrame/JambLeft"]
+[editable path="DoorFrame/JambRight"]
+[editable path="DoorFrame/Header"]
+[editable path="DoorWallRight"]
+[editable path="DoorWallAbove"]
+[editable path="ThresholdFloor"]
+[editable path="DoorwayBarrier"]
 [editable path="BedCollision"]
 [editable path="DeskCollision"]
 [editable path="ChairCollision"]
@@ -1358,10 +1515,6 @@ shape = SubResource("DoorArea")
 [editable path="Mouse"]
 [editable path="PCTower"]
 [editable path="Drink"]
-[editable path="ShelfBox1"]
-[editable path="ShelfBox2"]
-[editable path="ShelfBox3"]
-[editable path="ShelfBox4"]
 [editable path="CornerBox1"]
 [editable path="CornerBox2"]
 [editable path="CornerBox3"]

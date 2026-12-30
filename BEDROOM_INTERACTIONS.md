@@ -88,6 +88,9 @@ Implement the following states:
 
 #### 5.1 Bedroom Door
 
+> Superseded: the door now opens onto a hallway (see `README.md`). The player
+> still cannot leave the bedroom.
+
 **Prompt:** `[E] Open door`
 
 **Behaviour:**

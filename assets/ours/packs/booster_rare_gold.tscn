@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/ours/booster_pack_frame.tscn" id="1_frame"]
+
+[sub_resource type="StandardMaterial3D" id="Body"]
+cull_mode = 2
+albedo_color = Color(0.45, 0.06, 0.09, 1)
+metallic = 0.4
+roughness = 0.27
+
+[sub_resource type="StandardMaterial3D" id="Bright"]
+albedo_color = Color(1, 0.78, 0.3, 1)
+metallic = 0.75
+roughness = 0.24
+emission_enabled = true
+emission = Color(0.18, 0.11, 0.02, 1)
+
+[sub_resource type="StandardMaterial3D" id="Shadow"]
+albedo_color = Color(0.62, 0.42, 0.1, 1)
+metallic = 0.75
+roughness = 0.3
+
+[node name="BoosterRareGold" instance=ExtResource("1_frame")]
+finish_name = "Rare gold"
+body_material = SubResource("Body")
+bright_material = SubResource("Bright")
+shadow_material = SubResource("Shadow")

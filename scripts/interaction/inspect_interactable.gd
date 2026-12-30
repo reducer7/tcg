@@ -35,3 +35,8 @@ func handle_back() -> bool:
 ## before it starts to return.
 func leaving() -> float:
 	return 0.0
+
+
+## Called once the camera is back and the player can walk again.
+func left() -> void:
+	pass

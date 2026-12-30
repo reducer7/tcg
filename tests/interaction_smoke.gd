@@ -11,6 +11,21 @@ func _run() -> void:
 	current_scene = bedroom
 	var player: CharacterBody3D = bedroom.get_node("Player")
 	var manager: InteractionManager = bedroom.get_node("Interaction")
+	var announcement: DayAnnouncement = bedroom.get_node("DayAnnouncement")
+	var hud: CanvasLayer = bedroom.get_node("HUD")
+	var ui: CanvasLayer = bedroom.get_node("InteractionUI")
+	if not announcement.visible or announcement.get_node("Text").text != "Monday, Day 1" or hud.visible or ui.visible:
+		_fail("The first day was not announced with the HUD put away")
+		return
+	await _look(player, Vector3(2.1, 0.875, 1.2), PI)
+	await _tap(KEY_E)
+	if manager.state != InteractionManager.State.WALKING:
+		_fail("Interaction was possible during the day announcement")
+		return
+	await create_timer(DayAnnouncement.FADE * 2.0 + DayAnnouncement.HOLD).timeout
+	if announcement.visible or not hud.visible or not ui.visible:
+		_fail("The HUD did not return after the day announcement")
+		return
 	var prompt: Control = bedroom.get_node("InteractionUI/Prompt")
 	var dialogue: Control = bedroom.get_node("InteractionUI/Dialogue")
 	var door: Node3D = bedroom.get_node("Door")
@@ -41,13 +56,13 @@ func _run() -> void:
 		return
 	wall.free()
 
-	await _look(player, Vector3(2.1, 0.875, 1.2), PI)
+	await _look(player, Vector3(2.1, 0.875, 2.0), PI)
 	await _tap(KEY_E)
 	if manager.state != InteractionManager.State.DIALOGUE or not dialogue.visible or prompt.visible:
 		_fail("E did not open the dialogue")
 		return
-	if dialogue.get_node("Lines/Text").text != "Not sure I want to go out there...":
-		_fail("Wrong door dialogue")
+	if dialogue.get_node("Lines/Text").text != "I need to step back first.":
+		_fail("The door swung into the player")
 		return
 	var held := player.position
 	var facing := player.rotation
@@ -117,9 +132,79 @@ func _run() -> void:
 		return
 	if not await _check_pickups(bedroom, player, manager, prompt):
 		return
+	if not await _check_boosters(bedroom, player, manager, prompt):
+		return
+	if not await _check_door(bedroom, player, manager, prompt):
+		return
 
 	print("Interaction checks passed.")
 	quit(0)
+
+
+func _check_door(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
+	var door: Node3D = bedroom.get_node("Door")
+	await _aim(player, Vector3(2.1, 0.875, 1.2), Vector3(2.1, 1.2, 2.71))
+	await _tap(KEY_E)
+	await create_timer(DoorInteractable.DURATION + 0.2).timeout
+	if not is_equal_approx(door.rotation.y, DoorInteractable.OPEN_ANGLE):
+		_fail("The door did not open")
+		return false
+
+	await _look(player, Vector3(2.1, 0.875, 1.8), PI)
+	_key(KEY_W, true)
+	for i in 120:
+		await physics_frame
+	_key(KEY_W, false)
+	if absf(player.position.z - 2.9) > 0.08 or player.position.y < 0.8:
+		_fail("The player did not stop on the threshold: %s" % player.position)
+		return false
+
+	await _aim(player, Vector3(1.6, 0.875, 1.5), Vector3(2.52, 1.2, 2.3))
+	if prompt.get_node("Text").text != "[E] Close door":
+		_fail("The open door could not be closed")
+		return false
+	await _tap(KEY_E)
+	await create_timer(DoorInteractable.DURATION + 0.2).timeout
+	if manager.state != InteractionManager.State.WALKING or not is_zero_approx(door.rotation.y):
+		_fail("The door did not close")
+		return false
+	return true
+
+
+func _check_boosters(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
+	var shelf: BoosterShelf = bedroom.get_node("BoosterShelf")
+	var pickup: BoosterPickup = bedroom.get_node("BoosterPickup")
+	var holo := pickup.pack
+	if shelf.count() != 6 or shelf.count(holo) != 1:
+		_fail("The shelf did not start with one pack of each finish")
+		return false
+	await _aim(player, Vector3(-0.6, 0.875, 1.2), pickup.global_position)
+	if prompt.get_node("Text").text != "[E] Pick up booster pack" or not pickup.is_highlighted():
+		_fail("The loose booster pack was not offered")
+		return false
+	await _tap(KEY_E)
+	var words: Label = bedroom.get_node("InteractionUI/Dialogue/Lines/Text")
+	if shelf.count(holo) != 2 or not words.text.begins_with("A premium holo booster."):
+		_fail("The picked up booster did not go to the shelf")
+		return false
+	await _tap(KEY_E)
+	await _wait_for_fade()
+	if is_instance_valid(pickup):
+		_fail("The picked up booster stayed in the room")
+		return false
+
+	await _aim(player, Vector3(-1.4, 0.875, -0.6), Vector3(-2.62, 1.62, -1.61))
+	await _tap(KEY_E)
+	await _wait_for_camera()
+	if manager.state != InteractionManager.State.INSPECTING:
+		_fail("The booster shelf did not open a close-up")
+		return false
+	await _tap(KEY_E)
+	await _wait_for_camera()
+	if manager.state != InteractionManager.State.WALKING:
+		_fail("Did not back out of the booster shelf")
+		return false
+	return true
 
 
 func _check_cards(bedroom: Node3D, player: CharacterBody3D, manager: InteractionManager, prompt: Control) -> bool:
@@ -363,11 +448,26 @@ func _check_bed(bedroom: Node3D, player: CharacterBody3D, manager: InteractionMa
 	var fade := manager.ui.fade
 
 	await _aim(player, Vector3(-0.9, 0.875, -1.5), Vector3(-2.2, 0.5, -1.6))
-	if not prompt.visible or prompt.get_node("Text").text != "[E] Hide":
-		_fail("No hide prompt when looking at the bed")
+	if not prompt.visible or prompt.get_node("Text").text != "[E] Use bed":
+		_fail("No prompt when looking at the bed")
 		return false
 	var walking_view := camera.global_transform
 	await _tap(KEY_E)
+	var options: Control = bedroom.get_node("InteractionUI/Choice/Options")
+	if manager.state != InteractionManager.State.CHOOSING or options.get_child_count() != 3:
+		_fail("The bed did not offer sleeping, hiding and cancelling")
+		return false
+	await _click(options.get_child(2))
+	if manager.state != InteractionManager.State.WALKING or options.is_visible_in_tree():
+		_fail("Cancel did not close the bed choice")
+		return false
+	await _tap(KEY_E)
+	await _tap(KEY_ESCAPE)
+	if manager.state != InteractionManager.State.WALKING or options.is_visible_in_tree():
+		_fail("Escape did not close the bed choice")
+		return false
+	await _tap(KEY_E)
+	await _click(options.get_child(1))
 	for i in 150:
 		await physics_frame
 	if manager.state != InteractionManager.State.HIDING or not view.global_transform.is_equal_approx(under.global_transform) or bed.visible:
@@ -386,11 +486,40 @@ func _check_bed(bedroom: Node3D, player: CharacterBody3D, manager: InteractionMa
 
 	# Backing out while still dropping to the floor must not strand the view.
 	await _tap(KEY_E)
+	await _click(options.get_child(1))
 	await _tap(KEY_E)
 	for i in 150:
 		await physics_frame
 	if manager.state != InteractionManager.State.WALKING or not bed.visible or not is_zero_approx(fade.modulate.a):
 		_fail("Could not back out of hiding under the bed")
+		return false
+
+	# Sleeping is the first choice, so E twice takes it.
+	var calendar: DeskCalendar = bedroom.get_node("DeskCalendar")
+	var announcement: DayAnnouncement = bedroom.get_node("DayAnnouncement")
+	var lids: Control = bedroom.get_node("InteractionUI/Lids")
+	await _tap(KEY_E)
+	await _tap(KEY_E)
+	for i in 150:
+		await physics_frame
+	await _tap(KEY_ESCAPE)
+	await _tap(KEY_E)
+	if manager.state != InteractionManager.State.SLEEPING or bedroom.get_node("HUD").visible or not lids.visible:
+		_fail("Did not stay asleep")
+		return false
+	for i in 1200:
+		if calendar.day > 1:
+			break
+		await physics_frame
+	if calendar.day != 2 or announcement.get_node("Text").text != "Tuesday, Day 2" or not announcement.visible:
+		_fail("Waking did not start the next day")
+		return false
+	announcement.finish()
+	if manager.state != InteractionManager.State.WALKING or lids.visible or not camera.current:
+		_fail("Did not get up after sleeping")
+		return false
+	if not camera.global_transform.is_equal_approx(walking_view) or not bedroom.get_node("HUD").visible:
+		_fail("Walking view was not restored after sleeping")
 		return false
 	return true
 
@@ -468,7 +597,6 @@ func _check_boxes(player: CharacterBody3D, manager: InteractionManager, prompt: 
 		[Vector3(1.9, 0.875, -1.4), Vector3(2.46, 0.5, -2.47), "Empty."],
 		[Vector3(-1.5, 0.875, 2.0), Vector3(-2.42, 0.3, 2.38), "An empty carton."],
 		[Vector3(-1.6, 0.875, 1.3), Vector3(-2.48, 0.4, 1.8), "Empty boxes. I should really flatten these."],
-		[Vector3(-1.4, 0.875, -0.6), Vector3(-2.62, 1.62, -1.61), "Little boxes. All empty."],
 	]
 	for case in cases:
 		await _aim(player, case[0], case[1])

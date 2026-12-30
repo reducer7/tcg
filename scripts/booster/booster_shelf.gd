@@ -1,0 +1,110 @@
+class_name BoosterShelf
+extends Node3D
+## Open boxes holding the player's booster packs, one slot per finish with
+## duplicates stacked behind. The packs face the node's +X, and its origin is on
+## the shelf under the middle box.
+
+const BOXES := 3
+const BOX_SPACING := 0.29
+const BOX_DEPTH := 0.12
+const BOX_WIDTH := 0.25
+const FLOOR := 0.006
+const WALL := 0.004
+const SLOT_OFFSET := 0.056
+const PACK_HALF_HEIGHT := 0.0865
+const FRONT_X := 0.035
+const STACK_STEP := Vector3(-0.011, 0.009, 0.0)
+const STACK_SHOWN := 8
+
+## Slot order, from the viewer's left.
+@export var finishes: Array[PackedScene] = []
+## Packs already in the boxes at the start.
+@export var starting_packs: Array[PackedScene] = []
+@export var box_material: Material
+
+var _packs: Array[PackedScene] = []
+var _meshes := {}
+
+
+func _ready() -> void:
+	_build_boxes()
+	for pack in starting_packs:
+		store(pack)
+
+
+func store(pack: PackedScene) -> void:
+	var slot := finishes.find(pack)
+	if slot < 0:
+		finishes.append(pack)
+		slot = finishes.size() - 1
+	var behind := count(pack)
+	_packs.append(pack)
+
+	if not _meshes.has(pack):
+		_meshes[pack] = bake(pack, self)
+	var instance := MeshInstance3D.new()
+	instance.mesh = _meshes[pack]
+	# Two slots to a box, filled from +Z, which is the viewer's left.
+	var box := slot / 2 % BOXES
+	var side := 1.0 if slot % 2 == 0 else -1.0
+	instance.position = Vector3(FRONT_X, FLOOR + PACK_HALF_HEIGHT,
+			(1 - box) * BOX_SPACING + side * SLOT_OFFSET)
+	instance.position += STACK_STEP * mini(behind, STACK_SHOWN - 1)
+	instance.rotation.y = PI / 2.0
+	add_child(instance)
+
+
+func count(pack: PackedScene = null) -> int:
+	return _packs.size() if pack == null else _packs.count(pack)
+
+
+## Stores a picked-up pack and returns the name of its finish.
+func store_and_name(pack: PackedScene) -> String:
+	store(pack)
+	var sample: Node = pack.instantiate()
+	var finish: String = sample.get("finish_name")
+	sample.free()
+	return finish
+
+
+## Merges a pack's many foil and crimp nodes into one mesh, a surface per
+## material, so that a shelf full of them stays cheap to draw.
+static func bake(pack: PackedScene, parent: Node) -> ArrayMesh:
+	var source: Node3D = pack.instantiate()
+	parent.add_child(source)
+	var tools := {}
+	for part: MeshInstance3D in source.find_children("*", "MeshInstance3D", false, false):
+		# The foil and the ridges have different vertex formats, so never share.
+		var key := [part.name == "FoilBody", part.material_override]
+		if not tools.has(key):
+			tools[key] = SurfaceTool.new()
+		(tools[key] as SurfaceTool).append_from(part.mesh, 0, part.transform)
+	var mesh := ArrayMesh.new()
+	for key in tools:
+		(tools[key] as SurfaceTool).commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, key[1])
+	parent.remove_child(source)
+	source.free()
+	return mesh
+
+
+func _build_boxes() -> void:
+	for index in BOXES:
+		var z := (1 - index) * BOX_SPACING
+		_add_panel(Vector3(BOX_DEPTH, FLOOR, BOX_WIDTH), Vector3(0.0, FLOOR / 2.0, z))
+		# A low front lip, so most of each pack shows.
+		_add_panel(Vector3(WALL, 0.04, BOX_WIDTH), Vector3((BOX_DEPTH - WALL) / 2.0, 0.02, z))
+		_add_panel(Vector3(WALL, 0.11, BOX_WIDTH), Vector3((WALL - BOX_DEPTH) / 2.0, 0.055, z))
+		for side in [-1.0, 1.0]:
+			_add_panel(Vector3(BOX_DEPTH, 0.07, WALL),
+					Vector3(0.0, 0.035, z + side * (BOX_WIDTH - WALL) / 2.0))
+
+
+func _add_panel(size: Vector3, center: Vector3) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var panel := MeshInstance3D.new()
+	panel.mesh = mesh
+	panel.position = center
+	panel.material_override = box_material
+	add_child(panel)

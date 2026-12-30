@@ -13,6 +13,9 @@ const FADE_OUT := 0.12
 @onready var _dialogue_text: Label = $Dialogue/Lines/Text
 @onready var _dialogue_hint: Label = $Dialogue/Lines/Hint
 @onready var _exit_hint: Label = $ExitHint
+@onready var _choice: Control = $Choice
+@onready var _options: Control = $Choice/Options
+@onready var _lids: ColorRect = $Lids
 
 var _lines: PackedStringArray
 var _index := 0
@@ -33,6 +36,38 @@ func show_prompt(text: String) -> void:
 func show_hint(text: String) -> void:
 	_exit_hint.text = text
 	_exit_hint.visible = not text.is_empty()
+
+
+## A button per label; chosen is called with the one pressed.
+func open_choice(labels: PackedStringArray, chosen: Callable) -> void:
+	for label in labels:
+		var button := Button.new()
+		button.text = label
+		button.custom_minimum_size = Vector2(280, 48)
+		button.pressed.connect(chosen.bind(label))
+		_options.add_child(button)
+	_choice.show()
+	(_options.get_child(0) as Button).grab_focus()
+
+
+## Presses whichever option has the focus.
+func press_choice() -> void:
+	var button := get_viewport().gui_get_focus_owner() as Button
+	if button and button.get_parent() == _options:
+		button.pressed.emit()
+
+
+func close_choice() -> void:
+	_choice.hide()
+	for button in _options.get_children():
+		_options.remove_child(button)
+		button.queue_free()
+
+
+## 1 is eyes wide open, 0 is shut.
+func set_lids(openness: float) -> void:
+	_lids.visible = openness < 1.0
+	(_lids.material as ShaderMaterial).set_shader_parameter("openness", openness)
 
 
 func open_dialogue(lines: PackedStringArray) -> void:

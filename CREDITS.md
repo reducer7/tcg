@@ -19,6 +19,9 @@
 - **Low poly asset pack (free)**: keyboard, mouse, PC tower, drink can,
   cardboard boxes and fast food litter. CC0 1.0; see `assets/lowpoly_props/License.txt`. The supplied notes do
   not name the author or source page (to be added).
+- **Desk calendar** model, made with [kernelCAD](https://kernelcad.com) and
+  recoloured to the room's palette: `assets/lowpoly_props/desk-calendar.glb`.
+  Thank you, kernelCAD.
 - **Before the Storm**, by Rabbit Hole Studio: painted sky panorama, tinted
   for the exterior. [Source](https://www.fab.com/listings/6f681b98-97ed-49db-a8fd-3d2642396b26).
   The supplied asset notes are in
@@ -30,6 +33,9 @@
 - **Great Vibes** font, by The Great Vibes Project Authors: the script "S" on
   the store sign. [Source](https://fonts.google.com/specimen/Great+Vibes);
   SIL Open Font License 1.1, in `assets/fonts/GreatVibes-OFL.txt`.
+- **Patrick Hand** font, by Patrick Wagesreiter: the handwritten notes above the
+  boxes by the door. [Source](https://fonts.google.com/specimen/Patrick+Hand);
+  SIL Open Font License 1.1, in `assets/fonts/PatrickHand-OFL.txt`.
 
 The remaining exterior site geometry is made for this project.
 

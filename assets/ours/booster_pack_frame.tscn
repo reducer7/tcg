@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://c11pvclid8qwy"]
+
+[ext_resource type="Script" uid="uid://bu00t6blmmphv" path="res://scripts/dev/booster_pack_frame.gd" id="1_frame"]
+
+[sub_resource type="StandardMaterial3D" id="BaseFoil"]
+cull_mode = 2
+albedo_color = Color(0.5, 0.56, 0.66, 1)
+metallic = 0.78
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="CrimpBright"]
+albedo_color = Color(0.86, 0.89, 0.96, 1)
+metallic = 0.82
+roughness = 0.27
+
+[sub_resource type="StandardMaterial3D" id="CrimpShadow"]
+albedo_color = Color(0.34, 0.4, 0.5, 1)
+metallic = 0.8
+roughness = 0.32
+
+[node name="BoosterPackFrame" type="Node3D" unique_id=1613397030]
+script = ExtResource("1_frame")
+body_row_segments = 32
+end_taper = 0.25
+body_material = SubResource("BaseFoil")
+bright_material = SubResource("CrimpBright")
+shadow_material = SubResource("CrimpShadow")

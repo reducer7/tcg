@@ -54,6 +54,14 @@ func _run() -> void:
 			_fail("Player did not stop at the %s: %s" % [walk[4], player.position])
 			return
 
+	var calendar: DeskCalendar = bedroom.get_node("DeskCalendar")
+	for date in [[1, "MON"], [7, "SUN"], [8, "MON"]]:
+		calendar.day = date[0]
+		var shown: String = "%s %s" % [calendar.get_node("Weekday").text, calendar.get_node("Number").text]
+		if shown != "%s %d" % [date[1], date[0]]:
+			_fail("Calendar shows %s on day %d" % [shown, date[0]])
+			return
+
 	print("Bedroom scale, movement and collision checks passed.")
 	quit(0)
 
@@ -64,7 +72,7 @@ func _furniture_error(bedroom: Node3D, player: CharacterBody3D) -> String:
 		"Bed": Vector3(1.0, 0.72, 2.0),
 		"Desk": Vector3(1.8, 0.75, 0.65),
 		"Chair": Vector3(0.787, 0.9, 0.787), # 0.6 x 0.6 turned 23 degrees
-		"Door": Vector3(0.82, 2.04, 0.04),
+		"Door/Panel": Vector3(0.82, 2.04, 0.04),
 		"Wardrobe": Vector3(0.07, 2.2, 1.8),
 		"Keyboard": Vector3(0.44, 0.03, 0.14),
 		"Mouse": Vector3(0.065, 0.038, 0.12),

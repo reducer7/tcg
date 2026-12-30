@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/ours/booster_pack_frame.tscn" id="1_frame"]
+
+[sub_resource type="StandardMaterial3D" id="Body"]
+cull_mode = 2
+albedo_color = Color(0.015, 0.015, 0.015, 1)
+metallic = 0.2
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Bright"]
+albedo_color = Color(0.82, 0.82, 0.82, 1)
+metallic = 0.5
+roughness = 0.35
+emission_enabled = true
+emission = Color(0.22, 0.22, 0.24, 1)
+
+[sub_resource type="StandardMaterial3D" id="Shadow"]
+albedo_color = Color(0.09, 0.09, 0.09, 1)
+metallic = 0.4
+roughness = 0.45
+
+[node name="BoosterNoir" instance=ExtResource("1_frame")]
+finish_name = "Noir"
+body_material = SubResource("Body")
+bright_material = SubResource("Bright")
+shadow_material = SubResource("Shadow")

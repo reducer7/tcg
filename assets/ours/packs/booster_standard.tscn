@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/ours/booster_pack_frame.tscn" id="1_frame"]
+
+[sub_resource type="StandardMaterial3D" id="Body"]
+cull_mode = 2
+albedo_color = Color(0.16, 0.26, 0.55, 1)
+metallic = 0.4
+roughness = 0.25
+
+[sub_resource type="StandardMaterial3D" id="Bright"]
+albedo_color = Color(0.55, 0.63, 0.82, 1)
+metallic = 0.8
+roughness = 0.27
+
+[sub_resource type="StandardMaterial3D" id="Shadow"]
+albedo_color = Color(0.16, 0.21, 0.35, 1)
+metallic = 0.8
+roughness = 0.32
+
+[node name="BoosterStandard" instance=ExtResource("1_frame")]
+finish_name = "Standard"
+body_material = SubResource("Body")
+bright_material = SubResource("Bright")
+shadow_material = SubResource("Shadow")

@@ -56,6 +56,7 @@ The project uses a consistent scale of **1 Godot unit = 1 metre**.
 **Room**
 - Bedroom: 5.5 × 5.5 × 2.5 m (enlarged by choice from 4.0 × 3.5)
 - Door: 0.82 × 0.04 × 2.04 m
+- Hallway outside: 1.6 m wide × 2.5 m high, 22 m each way to a turn
 - Player height: 1.75 m
 - Player eye level: 1.65 m
 
@@ -113,7 +114,7 @@ Sizes are world-space width (X) × depth (Z) × height (Y) in metres.
 | Single bed | 1.25 × 2.91 × 0.78 | 1.00 × 2.00 × 0.72 | 0.72 is the headboard; mattress about 0.5 |
 | Bedside cabinet | 0.65 × 0.65 × 0.65 | 0.45 × 0.45 × 0.55 | no reference; not a sideboard |
 | Table lamp | 0.46 × 0.46 × 0.47 | 0.35 × 0.35 × 0.36 | no reference |
-| Wall shelf | 1.50 × 0.38 × 0.61 | 0.90 × 0.25 × 0.04 | plain board with brackets and four small boxes, top at 1.54 |
+| Wall shelf | 1.50 × 0.38 × 0.61 | 0.90 × 0.25 × 0.04 | plain board with brackets and three open booster boxes (0.25 wide), top at 1.54; booster packs are 0.097 × 0.173 × 0.006 |
 | Monitor with stand | 0.75 × 0.17 × 0.72 | 0.61 × 0.20 × 0.48 | |
 | Keyboard | 0.58 × 0.20 × 0.04 | 0.44 × 0.14 × 0.03 | |
 | Book set (3 books) | 0.48 × 0.24 × 0.30 | 0.38 × 0.19 × 0.24 | hardcover height |
