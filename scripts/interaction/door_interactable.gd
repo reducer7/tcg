@@ -8,7 +8,8 @@ const SWING_CLEARANCE := 1.12
 const DURATION := 0.8
 
 @export var hinge: Node3D
-@export var notice_label: Label3D
+## The landlord's note on the door.
+@export var notice: Node3D
 
 var is_open := false
 var _tween: Tween
@@ -46,23 +47,42 @@ func slam_shut() -> Tween:
 	return _tween
 
 
-func set_rent_notice(text: String) -> void:
+## text is what is said on opening the door; note is what is printed on the paper.
+func set_rent_notice(text: String, note := {}) -> void:
 	_rent_notice = text
-	if notice_label:
-		notice_label.text = text
-		notice_label.visible = not text.is_empty()
+	if notice:
+		notice.visible = not text.is_empty()
+		var zoom: NoteInteractable = notice.get_node("Zoom")
+		zoom.set_note(note)
 		# A hidden note must not block the door's own interaction.
-		var zoom := notice_label.get_node_or_null("Zoom/Shape") as CollisionShape3D
-		if zoom:
-			zoom.disabled = text.is_empty()
+		(zoom.get_node("Shape") as CollisionShape3D).disabled = text.is_empty()
 
 
 func interact(manager: InteractionManager) -> void:
-	var offset := manager.player.global_position - hinge.global_position
+	var from := manager.player.global_position
+	var to := _clear_spot(from)
+	if to.is_equal_approx(from):
+		_swing(manager)
+	else:
+		manager.step_back(to).tween_callback(_swing.bind(manager))
+
+
+## Where someone at `at` must stand for the door to swing, which may be where they
+## already are.
+func _clear_spot(at: Vector3) -> Vector3:
+	var offset := at - hinge.global_position
+	if offset.z >= 0.0:
+		# In the doorway from the hall side, only the closed door can touch them.
+		if offset.z < 0.3:
+			at.z = hinge.global_position.z + 0.31
 	# The door sweeps the floor in front of it, and closes across the doorway.
-	if offset.x < 0.3 and offset.z < 0.6 and Vector2(offset.x, offset.z).length() < SWING_CLEARANCE:
-		manager.show_dialogue(PackedStringArray(["I need to step back first."]))
-		return
+	elif offset.x < 0.3 and Vector2(offset.x, offset.z).length() < SWING_CLEARANCE:
+		at.z = hinge.global_position.z \
+				- sqrt(SWING_CLEARANCE * SWING_CLEARANCE - offset.x * offset.x) - 0.02
+	return at
+
+
+func _swing(manager: InteractionManager) -> void:
 	is_open = not is_open
 	_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_property(hinge, "rotation:y", OPEN_ANGLE if is_open else 0.0, DURATION)

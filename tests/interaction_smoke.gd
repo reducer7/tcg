@@ -63,11 +63,17 @@ func _run() -> void:
 
 	await _look(player, Vector3(2.1, 0.875, 2.0), PI)
 	await _tap(KEY_E)
-	if manager.state != InteractionManager.State.DIALOGUE or not dialogue.visible or prompt.visible:
-		_fail("E did not open the dialogue")
+	await create_timer(InteractionManager.STEP_TIME + DoorInteractable.DURATION + 0.2).timeout
+	if manager.state != InteractionManager.State.WALKING or player.position.z > 1.7 \
+			or not is_equal_approx(door.rotation.y, DoorInteractable.OPEN_ANGLE):
+		_fail("The player did not step back for the door: %s" % player.position)
 		return
-	if dialogue.get_node("Lines/Text").text != "I need to step back first.":
-		_fail("The door swung into the player")
+	(bedroom.get_node("Door/DoorInteraction") as DoorInteractable).set_open(false)
+
+	manager.show_dialogue(PackedStringArray(["I need to step back first."]))
+	await process_frame
+	if manager.state != InteractionManager.State.DIALOGUE or not dialogue.visible or prompt.visible:
+		_fail("The dialogue did not open")
 		return
 	var held := player.position
 	var facing := player.rotation
@@ -87,7 +93,7 @@ func _run() -> void:
 	if manager.state != InteractionManager.State.WALKING or dialogue.visible or not prompt.visible:
 		_fail("E did not dismiss the dialogue")
 		return
-	await _tap(KEY_E)
+	manager.show_dialogue(PackedStringArray(["Once more"]))
 	await _tap(KEY_ESCAPE)
 	await _wait_for_fade()
 	if manager.state != InteractionManager.State.WALKING or dialogue.visible:
@@ -232,6 +238,19 @@ func _open_parcel(manager: InteractionManager, delivery: Delivery, answers: Arra
 	await _tap(KEY_E)
 	await create_timer(ParcelViewer.MOVE_TIME + 0.2).timeout
 	await _tap(KEY_E)
+	# The sales slip is read before the first pack comes out.
+	var slip := delivery.parcel_viewer.slip
+	for i in 300:
+		if slip.visible:
+			break
+		await physics_frame
+	if not slip.visible or delivery.booster_viewer.visible:
+		_fail("The sales slip was not shown")
+		return false
+	await _tap(KEY_E)
+	if slip.visible:
+		_fail("The sales slip was not put down")
+		return false
 	for answer: Key in answers:
 		for i in 300:
 			if delivery.booster_viewer.is_presented():
@@ -262,14 +281,41 @@ func _check_door(bedroom: Node3D, player: CharacterBody3D, manager: InteractionM
 		_fail("The door did not open")
 		return false
 
+	# Parcels on the doorstep block the way out, so set them aside for the hall walk.
+	var boxes: Array[Node3D] = [bedroom.get_node("BuysBox"), bedroom.get_node("SellingBox")]
+	for box in boxes:
+		box.position.x += 10.0
 	await _look(player, Vector3(2.1, 0.875, 1.8), PI)
 	_key(KEY_W, true)
 	for i in 120:
 		await physics_frame
 	_key(KEY_W, false)
-	if absf(player.position.z - 2.9) > 0.08 or player.position.y < 0.8:
-		_fail("The player did not stop on the threshold: %s" % player.position)
+	if absf(player.position.z - 4.25) > 0.08 or player.position.y < 0.8:
+		_fail("The player did not walk out to the far wall: %s" % player.position)
 		return false
+	var hall: HallBounds = bedroom.get_node("HallBounds")
+	var pause: PauseMenu = bedroom.get_node("PauseMenu")
+	await _tap(KEY_ESCAPE)
+	if not pause.visible or not pause.find_children("*", "Button", true, false).filter(
+			func(button: Button) -> bool: return button.text == "Fast sleep").is_empty():
+		_fail("Fast sleep was offered in the hall")
+		return false
+	await _tap(KEY_ESCAPE)
+	for direction in [-1.0, 1.0]:
+		await _look(player, Vector3(2.1, 0.875, 3.9), direction * PI / 2.0)
+		_key(KEY_W, true)
+		for i in 60:
+			await physics_frame
+		_key(KEY_W, false)
+		var said: String = bedroom.get_node("InteractionUI/Dialogue/Lines/Text").text
+		if manager.state != InteractionManager.State.DIALOGUE or said != "I don't feel well..." \
+				or absf(player.position.x - hall.position.x) > HallBounds.REACH \
+				or player.position.y < 0.8:
+			_fail("The player was not stopped in the hall: %s" % player.position)
+			return false
+		await _tap(KEY_E)
+	for box in boxes:
+		box.position.x -= 10.0
 
 	await _aim(player, Vector3(1.6, 0.875, 1.5), Vector3(2.52, 1.2, 2.3))
 	if prompt.get_node("Text").text != "[E] Close door":
@@ -673,10 +719,14 @@ func _check_wardrobe(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 
 	await _aim(player, Vector3(2.0, 0.875, -0.3), target)
 	await _tap(KEY_E)
-	if wardrobe.is_open or manager.state != InteractionManager.State.DIALOGUE:
-		_fail("Wardrobe opened into the player")
+	await create_timer(InteractionManager.STEP_TIME + WardrobeInteractable.DURATION + 0.2).timeout
+	if not wardrobe.is_open or manager.state != InteractionManager.State.WALKING \
+			or player.position.x > 1.97:
+		_fail("The player did not step back for the wardrobe: %s" % player.position)
 		return false
-	await _tap(KEY_E)
+	wardrobe.is_open = false
+	wardrobe.swing(0.0)
+	await create_timer(WardrobeInteractable.DURATION + 0.2).timeout
 
 	await _aim(player, Vector3(0.9, 0.875, -0.6), target)
 	if not prompt.visible or prompt.get_node("Text").text != "[E] Open wardrobe":
@@ -1047,10 +1097,24 @@ func _check_computer(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 		_fail("Did not return to the choice of sellers")
 		return false
 	await _tap(KEY_ESCAPE)
+
+	# The order can be cancelled the same day, for the money and the cards back.
+	await _click(computer.get_node(lines + "Home/Apps/Orders"))
+	await process_frame
+	var panel: OrdersPanel = computer.get_node(lines + "App/Body/OrdersPanel")
+	await _click(panel.find_child("Cancel", true, false))
+	if computer.wallet.cash != funds or computer.game.delivery.packs_on_order.size() != ordered \
+			or universe.state.count(CardUniverse.State.UNOPENED) != sealed \
+			or not computer.game.orders[-1].cancelled or panel.find_child("Cancel", true, false):
+		_fail("Did not cancel the order")
+		return false
+	await _tap(KEY_ESCAPE)
 	await _tap(KEY_ESCAPE)
 	await _wait_for_camera()
-	computer.game.delivery.packs_on_order.pop_back()
-	computer.wallet.cash = funds
+	computer.game.orders.pop_back()
+	# Five packs to be delivered overnight, for the parcel checks.
+	for i in 5:
+		computer.game.buy_pack(load("res://assets/ours/packs/booster_standard.tscn"), "A", 4)
 	return true
 
 
@@ -1084,6 +1148,8 @@ func _tap(code: Key) -> void:
 func _key(code: Key, pressed: bool) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = code
+	if code == KEY_ESCAPE:
+		event.keycode = code  # ui_cancel matches on this.
 	event.pressed = pressed
 	Input.parse_input_event(event)
 

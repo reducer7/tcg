@@ -21,6 +21,7 @@ const LAYER := 2
 const FLICKERING := [2, 4, -3]
 const STENCIL := preload("res://assets/fonts/AllertaStencil-Regular.ttf")
 const PAINT := Color(0.04, 0.045, 0.045)
+const FADED_PAINT := Color(0.2, 0.215, 0.215)
 
 var _flickers: Array[Flicker] = []
 
@@ -103,19 +104,43 @@ func _add_signs() -> void:
 
 	_add_stencil("LG", Vector3(4.2, 1.5, wall), 0.0068)
 
-	var arrows := [["KITCHEN", 1.65], ["LOBBY", 1.4]]
-	for arrow in arrows:
-		var y: float = arrow[1]
-		var label := _add_stencil(arrow[0], Vector3(0.6, y, wall), 0.0013)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_add_slab(Vector3(0.15, 0.035, 0.004), Vector3(-0.27, y, wall), _paint)
-		var head := PrismMesh.new()
-		head.size = Vector3(0.11, 0.1, 0.004)
-		var tip := _add_mesh(head, Vector3(-0.41, y, wall), _paint)
-		tip.rotation.z = PI / 2.0
+	# The middle part of each word is painted a little greyer. Read down, they
+	# say something else.
+	var rows := [["KITC", "HE", "N", 1.65], ["", "L", "OBBY", 1.4], ["FACI", "L", "ITIES", 1.15]]
+	for row in rows:
+		_add_directions(row.slice(0, 3), Vector3(0.6, row[3], wall))
+
+	for y in [1.65, 1.4]:
+		_add_slab(Vector3(0.15, 0.035, 0.004), Vector3(-0.41, y, wall), _paint)
+		_add_arrow_head(Vector3(-0.55, y, wall)).rotation.z = PI / 2.0
+
+	# Right, then up.
+	_add_slab(Vector3(0.228, 0.035, 0.004), Vector3(-0.449, 1.11, wall), _paint)
+	_add_slab(Vector3(0.035, 0.0625, 0.004), Vector3(-0.545, 1.13375, wall), _paint)
+	_add_arrow_head(Vector3(-0.545, 1.225, wall))
 
 	# Toward the far wall, so the door frame does not hide it.
 	_add_exit_sign(Vector3(5.6, 2.2, 1.1))
+
+
+## A word reading from `at`, in three parts of which the second is greyer.
+func _add_directions(parts: Array, at: Vector3) -> void:
+	var pixel_size := 0.0013
+	var before := ""
+	for i in parts.size():
+		var advance := STENCIL.get_string_size(before, HORIZONTAL_ALIGNMENT_LEFT, -1, 128).x
+		var label := _add_stencil(parts[i], at + Vector3(-advance * pixel_size, 0.0, 0.0), pixel_size)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if i == 1:
+			label.modulate = FADED_PAINT
+		before += parts[i]
+
+
+## Points up until it is turned.
+func _add_arrow_head(at: Vector3) -> MeshInstance3D:
+	var head := PrismMesh.new()
+	head.size = Vector3(0.11, 0.1, 0.004)
+	return _add_mesh(head, at, _paint)
 
 
 func _add_stencil(text: String, at: Vector3, pixel_size: float) -> Label3D:

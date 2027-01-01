@@ -43,13 +43,10 @@ The portable Windows editor is installed under
 - **Collector market**: ten NPCs buy from the same unopened supply you draw
   from (`CollectorMarket`, `scripts/market/collector_market.gd`). Each starts
   with $50, is paid daily for 100 days, and each night either saves or buys one
-  pack, by the purchase profiles in `CARD_VALUES.md`.
-  They keep favourites and some other new cards, list spares and the rest, buy
-  from one another, and take back anything unsold after a week. **Market
-  research** on the computer shows the supply, last night's totals, news of the
-  rarest cards and the latest sales. Trades between NPCs still use stand-in
-  prices by rarity (`PLACEHOLDER_PRICES`) and cost them nothing, and you cannot
-  trade with them yet.
+  pack, by the purchase profiles in `CARD_VALUES.md`. They trade with one
+  another and with you on the open market (`TRADING.md`). **Market research** on
+  the computer shows the supply, last night's totals, news of the rarest cards,
+  the cards each NPC has been seen to get and the latest sales.
 - **WASD**: walk; **mouse**: look. A faint crosshair marks what you are aiming
   at; it is hidden while you are looking at or using something.
 - **E** or **left click**: interact with what you are looking at,
@@ -123,15 +120,36 @@ The portable Windows editor is installed under
 - **Deliveries**: sleeping puts both boxes outside the door (`Delivery`,
   `scripts/delivery.gd`). The selling box is emptied, and every pack on order
   arrives in the buys box, up to five to a parcel. Open the door and press **E**
-  on either box to bring both in. For testing, five packs of random series are
-  on order (`test_order`) and a booster is in the selling box. Nothing can be
-  sold yet.
+  on either box to bring both in.
+- **Selling**: Card - S - Mart buys any card at its floor price. Mark cards in
+  **Sell** on the computer (`SalePanel`, `scripts/interaction/sale_panel.gd`),
+  which sorts by floor price, name or series, or take a card out of the binder.
+  **Sell duplicates**, in both places, keeps one of each card and finish. A
+  bundle waits in the selling box until it is collected overnight, before the
+  landlord calls. Payment is in whole dollars; leftover cents are kept as credit
+  towards the next sale. Sold cards return to the unopened supply, and a binder
+  pocket left empty by a sale says "Sold".
+- **Sales slip**: each parcel of bought packs has a dot-matrix slip from
+  Card - S - Mart, read when the parcel is opened (`PackingSlip`,
+  `scripts/packing_slip.gd`, laid out as in `PACKING_SLIPS.md`).
+- **Landlord notes**: the notes on the door are dot-matrix printouts too
+  (`LandlordSheet`, `scripts/landlord_sheet.gd`, laid out as in
+  `LANDLORD_NOTES.md`). Both share their paper and print head in
+  `scripts/dot_matrix_sheet.gd`. Rent rules are in `RENT.md`.
 - **Card - S - Mart**: **Buy** on the computer sells booster packs by series and
   pack type (`PackStore`, `scripts/interaction/pack_store.gd`), delivered the
   next day. Prices, draw rules and days on sale for each type are in
   `CARD_VALUES.md` and `PackRules` (`scripts/cards/pack_rules.gd`). Rare gold
-  and Noir are locked until their triggers are designed. The open market is not
-  built yet.
+  and Noir are locked until their triggers are designed.
+- **Open market**: **Buy → Open market** (`MarketPanel`,
+  `scripts/interaction/market_panel.gd`) trades single cards with the other
+  collectors, settled overnight. Rules, personalities and the balance
+  simulation are in `TRADING.md`.
+- **Orders and Trades**: a computer app (`OrdersPanel`,
+  `scripts/interaction/orders_panel.gd`) listing packs on the way and past
+  orders. An order can be cancelled only on the day it was made, which refunds
+  its price and returns its cards to the supply. The Sales tab lists what has
+  been sold to Card - S - Mart; the Trades tab lists open market deals.
 - **Parcels**: pick one up from the buys box, then **Open** (or **E**) or
   **Drop** (or **Esc**). Opening lifts the packs out one at a time: **Add to
   Collection** sends one to the shelf and **Drop** returns it to the parcel. An
@@ -149,22 +167,26 @@ The portable Windows editor is installed under
   starting at $37. It is hidden
     along with the controls line at the computer and in the card screens; the
     terminal shows the same amount as **Funds** in its header. Set
-  `cash` on `HUD/Cash` (`scripts/cash_label.gd`) to change it; nothing spends it
-  yet.
+  `cash` on `HUD/Cash` (`scripts/cash_label.gd`) to change it. Overnight sale
+  proceeds (`+$X`) and cash the landlord seizes (`-$X`) float up beneath it once
+  the new day has been announced.
 - **Escape**: leave a view or the computer, close dialogue, or open the pause
   menu; **left click**: capture the cursor if it has been released.
 - All three phases of `BEDROOM_INTERACTIONS.md` are in, without the optional
   sounds: the door, both posters, the window (leaving it fogs the
   glass briefly), the computer, the wardrobe and the boxes, which are all empty
   apart from the booster boxes on the shelf.
-  The marketplace does not work yet. Music will be added later.
-- **Front door**: swings into the room; **E** on it opens and closes it
+  Music will be added later.
+- **Front door**: swings into the room; **E** on it opens and closes it, first
+  stepping you back if you are in the way, as the wardrobe doors do
   (`scripts/interaction/door_interactable.gd`). Outside, a plain corridor under
   fluorescent tubes runs 22 m each way before turning, with no other doors
   (`scripts/hallway.gd`). It has a stencilled "LG" floor marker and hanging
-  exit sign to the left, arrows to the kitchen and lobby to the right, and a few
-  flickering tubes (`FLICKERING`). You can stand in the doorway and look, but
-  `DoorwayBarrier` keeps you out. Deliveries are left there. Room lights
+  exit sign to the left, arrows to the kitchen and lobby to the right (and to the
+  facilities, right and then up), and a few
+  flickering tubes (`FLICKERING`). You can walk a few steps out before feeling
+  unwell (`HallBounds`, `scripts/hall_bounds.gd`), and **Fast sleep** is not
+  offered while you are out there. Deliveries are left there. Room lights
   leave render layer 2 out of their cull mask so they do not tint the corridor;
   do the same for any new one.
 - Phase 1 of `COMPUTER_INTERFACE.md` is in: the desktop shell and transition,

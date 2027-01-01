@@ -94,6 +94,9 @@ func _run() -> void:
 	bedroom.get_node("BoosterPickup").free()
 	door.set_open(true)
 	player.position = Vector3(0.0, player.position.y, 1.5)
+	for i in Delivery.MAX_PACKS:
+		game.buy_pack(load("res://assets/ours/packs/booster_standard.tscn"), "A", 4)
+	bedroom.get_node("HUD/Cash").cash = 12
 	delivery.overnight()
 	if SaveGame.read(2).day != 1 or SaveGame.read(2).cash != first.cash:
 		_fail("The game saved before the player slept")
@@ -156,7 +159,7 @@ func _run() -> void:
 			or bedroom.get_node("CardPickups/SideTableCard").card.id != side_id:
 		_fail("The universe was not loaded as it was left")
 		return
-	if game.market.last_night != night or game.market.listings != saved.market.listings:
+	if game.market.last_night != night or game.market.asks != saved.market.asks:
 		_fail("The market was not loaded as it was left")
 		return
 	if bedroom.has_node("CardPickups/DeskCard") or bedroom.has_node("BoosterPickup") \
@@ -170,6 +173,10 @@ func _run() -> void:
 	if not delivery.boxes_outside or delivery.has_sale() or delivery.get_parcels().size() != 1 \
 			or delivery.get_parcels()[0].size() != Delivery.MAX_PACKS or not delivery.packs_on_order.is_empty():
 		_fail("The delivery was not loaded")
+		return
+	var slips := delivery.get_slips()
+	if slips[0].get("day") != 1 or slips[0].lines.size() != Delivery.MAX_PACKS:
+		_fail("The sales slip was not loaded")
 		return
 
 	await _tap(KEY_ESCAPE)

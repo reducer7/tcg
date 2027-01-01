@@ -13,6 +13,9 @@ const DESTROY_TIME := 0.5
 const TURN := Vector3(0.75, 0.22, 0.0)
 const REST := Vector3(0.0, -0.06, 0.0)
 
+## The sales slip, read over the opened parcel.
+var slip := PackingSlip.new()
+
 var _view: SubViewport
 var _camera: Camera3D
 var _box: ParcelBox
@@ -55,13 +58,14 @@ func _ready() -> void:
 	_view.add_child(_camera)
 
 	_picture.texture = _view.get_texture()
+	_root.add_child(slip)
 	$Root/Buttons/Drop.pressed.connect(func() -> void: chosen.emit(false))
 	$Root/Buttons/Open.pressed.connect(func() -> void: chosen.emit(true))
 	hide()
 
 
 ## at is the parcel's place in the room, as seen by the player's camera.
-func present(packs: Array[Booster], at: Vector3) -> void:
+func present(packs: Array[Booster], at: Vector3, has_slip: bool) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var view := _root.size
 	_view.size = Vector2i(view)
@@ -71,6 +75,8 @@ func present(packs: Array[Booster], at: Vector3) -> void:
 	_box = ParcelBox.new()
 	_view.add_child(_box)
 	_box.set_packs(packs)
+	if has_slip:
+		_box.add_slip()
 
 	var distance := maxf(camera.global_position.distance_to(at), 0.1)
 	_start_scale = DISTANCE * tan(deg_to_rad(FOV / 2.0)) / (distance * tan(deg_to_rad(camera.fov / 2.0)))

@@ -7,6 +7,9 @@ var series := "A"
 ## The cards set aside for a bought pack. A pack found or given has none, and
 ## they are drawn when it is opened.
 var cards := PackedInt32Array()
+## What was paid for a bought pack and on which day, for its sales slip.
+var price := 0
+var ordered := 0
 
 
 static func make(of_design: PackedScene, of_series: String) -> Booster:

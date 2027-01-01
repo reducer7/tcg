@@ -9,7 +9,7 @@ enum Stage { CURRENT, FIRST, SECOND, FEES, DOUBLED, EVICTION }
 
 const WEEKLY_RENT := 12
 const LANDLORD := "Landlord"
-const FIRST_VISIT_NOTE := "I helped myself - do not be late next time!"
+const FIRST_VISIT_NOTE := "I have helped myself to square the ledger, don't be late again!"
 const REPEAT_VISIT_NOTE := "I told you not to be late"
 const WEEKDAYS: Array[String] = [
 	"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -25,6 +25,9 @@ var last_paid_due_day := 0
 var paid_notice_until_day := 0
 var total_paid := 0
 var landlord_note := ""
+## What he took on his last visit, for the note he left: rows of
+## [name, quantity, "", cents], what was owed and what it came to, in cents.
+var receipt := {}
 var messages: Array[Dictionary] = []
 ## Pleading changes nothing, but the player is left hoping.
 var plea_pending := false
@@ -35,9 +38,9 @@ var landlord_visited := false
 func payment_amount() -> int:
 	match stage:
 		Stage.FEES:
-			return ceili(WEEKLY_RENT * 1.1)
+			return _total(_bill_rows())
 		Stage.DOUBLED:
-			return WEEKLY_RENT * 3
+			return _total(_bill_rows())
 		Stage.EVICTION:
 			return 0
 		_:
@@ -57,6 +60,7 @@ func pay(day: int, funds: int) -> int:
 	if not was_late:
 		missed_payments = 0
 		landlord_note = ""
+		receipt = {}
 	last_paid_due_day = next_due_day
 	last_paid_day = day
 	paid_notice_until_day = day + (7 - (day - 1) % 7)
@@ -151,6 +155,43 @@ func notice_text() -> String:
 			return ""
 
 
+## What the note on the door sets out, or nothing if there is no note.
+func note() -> Dictionary:
+	if stage == Stage.EVICTION:
+		return {kind = "eviction"}
+	if stage != Stage.CURRENT:
+		var rows := _bill_rows()
+		var cents := 0
+		for row: Array in rows:
+			cents += row[3]
+		var total := _total(rows) * 100
+		# His tribute is whatever rounds the bill up to a whole dollar.
+		return {kind = "overdue", rows = rows, tribute = total - cents, total = total}
+	if landlord_note.is_empty():
+		return {}
+	var note := {kind = "confiscation", handwritten = landlord_note, rows = [], owed = 0, taken = 0}
+	note.merge(receipt, true)
+	return note
+
+
+## The lines of an overdue bill, as [name, quantity, status, cents].
+func _bill_rows() -> Array:
+	var rows := [["Rent 1 week", 1, "OVERDUE", WEEKLY_RENT * 100]]
+	if stage == Stage.FEES or stage == Stage.DOUBLED:
+		rows.append(["Rent +10%", 1, "PENALTY", WEEKLY_RENT * 10])
+	if stage == Stage.DOUBLED:
+		rows.append(["Rent Doubled", 1, "PENALTY", WEEKLY_RENT * 200])
+	return rows
+
+
+## A bill's total, rounded up to a whole dollar.
+static func _total(rows: Array) -> int:
+	var cents := 0
+	for row: Array in rows:
+		cents += row[3]
+	return ceili(cents / 100.0)
+
+
 func reminder_text(day: int) -> String:
 	if stage == Stage.FEES:
 		return "Pay Rent today! +10%"
@@ -186,12 +227,16 @@ func status_text(day: int) -> String:
 		payment_amount(), WEEKDAYS[(deadline_day - 1) % WEEKDAYS.size()], deadline_day]
 
 
-## What the landlord takes when he lets himself in.
+## What the landlord takes when he lets himself in: the doubled bill on his first
+## visit, and a week's rent after that.
 func collection_amount() -> int:
-	return WEEKLY_RENT if landlord_visited else WEEKLY_RENT * 3
+	if landlord_visited:
+		return WEEKLY_RENT
+	return ceili(WEEKLY_RENT * 3.1)
 
 
-func reset_after_landlord(day: int, taken := "") -> void:
+func reset_after_landlord(day: int, taken := "", taken_receipt := {}) -> void:
+	receipt = taken_receipt
 	missed_payments = 0
 	stage = Stage.CURRENT
 	stage_started_day = 0
@@ -220,11 +265,13 @@ func load_data(data: Dictionary) -> void:
 	paid_notice_until_day = int(data.get("paid_notice_until_day", 0))
 	total_paid = int(data.get("total_paid", 0))
 	landlord_note = String(data.get("landlord_note", ""))
+	receipt = data.get("receipt", {})
 	messages.assign(data.get("messages", []))
 	plea_pending = bool(data.get("plea_pending", false))
 	# Saves from before this was recorded still have his first note.
 	landlord_visited = bool(data.get("landlord_visited", messages.any(
-			func(message: Dictionary) -> bool: return message.text == FIRST_VISIT_NOTE)))
+			func(message: Dictionary) -> bool:
+				return message.text == "I helped myself - do not be late next time!")))
 	changed.emit()
 
 
@@ -241,6 +288,7 @@ func to_data() -> Dictionary:
 		paid_notice_until_day = paid_notice_until_day,
 		total_paid = total_paid,
 		landlord_note = landlord_note,
+		receipt = receipt,
 		messages = messages,
 		plea_pending = plea_pending,
 		landlord_visited = landlord_visited,

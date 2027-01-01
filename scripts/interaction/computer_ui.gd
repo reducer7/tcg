@@ -15,10 +15,11 @@ const CLOSE_TIME := 0.3
 const MARGIN := Vector2(56.0, 36.0)
 const DESCRIPTIONS := {
 	"Buy": "Where would you like to shop?",
-	"Sell": "View owned cards and list items.",
+	"Sell": "Card - S - Mart buys any card at its floor price.",
 	"Messages": "Read contacts and notifications.",
 	"Bills": "Review and pay rent.",
 	"Research": "",
+	"Orders": "",
 }
 ## The most news and sales the research app lists.
 const REPORT_LINES := 8
@@ -49,6 +50,9 @@ var _messages_bubble: PanelContainer
 ## Where to buy from, and Card - S - Mart's shop.
 var _sellers := HBoxContainer.new()
 var _store: PackStore
+var _market: MarketPanel
+var _orders: OrdersPanel
+var _sales: SalePanel
 ## Whose messages are open, or empty while the senders are listed.
 var _sender := ""
 
@@ -114,15 +118,14 @@ func _build_sellers() -> void:
 	_sellers.name = "Sellers"
 	_sellers.alignment = BoxContainer.ALIGNMENT_CENTER
 	_sellers.add_theme_constant_override("separation", 16)
-	for seller in [["Mart", "Card - S - Mart"], ["Market", "Open market\n(coming soon)"]]:
+	for seller in [["Mart", "Card - S - Mart", _show_store], ["Market", "Open market", _show_market]]:
 		var button := Button.new()
 		button.name = seller[0]
 		button.text = seller[1]
 		button.theme_type_variation = &"AppButton"
 		button.custom_minimum_size = Vector2(320, 160)
-		button.disabled = seller[0] == "Market"
+		button.pressed.connect(seller[2])
 		_sellers.add_child(button)
-	(_sellers.get_node("Mart") as Button).pressed.connect(_show_store)
 	_sellers.hide()
 	_body.add_child(_sellers)
 
@@ -139,6 +142,21 @@ func _show_store() -> void:
 	_store.show()
 	_store.show_series(_store.series)
 	_heading.text = "Buy - Card - S - Mart"
+	_footer.text = "[Esc] Back to Buy"
+	_focus()
+
+
+func _show_market() -> void:
+	if not _market:
+		_market = MarketPanel.new()
+		_market.game = game
+		_body.add_child(_market)
+	else:
+		_market.refresh()
+	_sellers.hide()
+	_description.hide()
+	_market.show()
+	_heading.text = "Buy - Open market"
 	_footer.text = "[Esc] Back to Buy"
 	_focus()
 
@@ -172,6 +190,10 @@ func _refresh_account() -> void:
 	_refresh_messages()
 	if _store and _store.visible:
 		_store.refresh()
+	if _market and _market.visible:
+		_market.refresh()
+	if _orders and _orders.visible:
+		_orders.refresh()
 
 
 func _refresh_messages() -> void:
@@ -277,10 +299,11 @@ func go_back() -> bool:
 	return true
 
 
-## Out of a sender's messages to the list of senders, out of the shop to the choice
-## of sellers, and otherwise home.
+## Out of a sender's messages to the list of senders, out of the shop or market to
+## the choice of sellers, and otherwise home.
 func _step_back() -> void:
-	if _sender.is_empty() and not (_store and _store.visible):
+	if _sender.is_empty() and not (_store and _store.visible) \
+			and not (_market and _market.visible):
 		_show_home()
 	else:
 		_show_app(_current)
@@ -311,14 +334,35 @@ func _show_app(app: Button) -> void:
 	var bills := app.name == &"Bills"
 	var messages := app.name == &"Messages"
 	var buying := app.name == &"Buy" and game != null
+	var ordering := app.name == &"Orders" and game != null
+	var selling := app.name == &"Sell" and game != null
 	_body.visible = not research
 	_report.visible = research
 	$Desktop/Frame/Workspace/Lines/App/Body/Placeholder.visible = \
-			not (bills or messages or research or buying)
-	_description.show()
+			not (bills or messages or research or buying or ordering or selling)
+	_description.visible = not (ordering or selling)
 	_sellers.visible = buying
+	if selling:
+		if not _sales:
+			_sales = SalePanel.new()
+			_sales.game = game
+			_body.add_child(_sales)
+		else:
+			_sales.refresh()
+	if _sales:
+		_sales.visible = selling
 	if _store:
 		_store.hide()
+	if _market:
+		_market.hide()
+	if ordering and not _orders:
+		_orders = OrdersPanel.new()
+		_orders.game = game
+		_body.add_child(_orders)
+	if _orders:
+		_orders.visible = ordering
+		if ordering:
+			_orders.refresh()
 	_rent_panel.visible = bills
 	_messages_panel.visible = messages
 	if research:
@@ -340,7 +384,7 @@ func _market_report() -> String:
 	var lines: PackedStringArray = [
 		"Unopened supply: %d of %d cards" % [universe.state.count(CardUniverse.State.SUPPLY), universe.size()],
 		"Discovered: %d cards" % universe.discovered.count(1),
-		"Listed for sale: %d cards" % market.listings.size(),
+		"Listed for sale: %d cards" % market.asks.size(),
 	]
 	if market.last_night.is_empty():
 		lines.append("\nThe other collectors have not traded yet. Check back tomorrow.")
@@ -354,7 +398,25 @@ func _market_report() -> String:
 	if market.events.is_empty():
 		lines.append("Nothing remarkable yet.")
 
-	lines.append("\nLATEST SALES (stand-in prices)")
+	# Only what has been seen on the market, and still held.
+	var holdings := {}
+	for id: int in market.known:
+		if universe.owner[id] == market.known[id]:
+			holdings.get_or_add(market.known[id], []).append("%s %s" % [
+					universe.name_of(id), CardData.FINISH_NAMES[universe.finish_of(id)]])
+	lines.append("\nKNOWN HOLDINGS")
+	var owners := holdings.keys()
+	owners.sort()
+	for card_owner: int in owners:
+		var titles: Array = holdings[card_owner]
+		titles.sort()
+		var more := titles.size() - REPORT_LINES
+		lines.append("%s (%d): %s%s" % [CollectorMarket.collector_name(card_owner), titles.size(),
+				", ".join(titles.slice(0, REPORT_LINES)), " and %d more" % more if more > 0 else ""])
+	if owners.is_empty():
+		lines.append("Nothing yet.")
+
+	lines.append("\nLATEST SALES")
 	for sale: Array in _latest(market.sales):
 		var id: int = sale[1]
 		lines.append("Day %d - %s %s, %s to %s, $%d" % [sale[0], universe.name_of(id),

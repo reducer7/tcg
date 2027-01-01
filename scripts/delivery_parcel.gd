@@ -4,9 +4,11 @@ extends Interactable
 ## back or opened. Opening it lifts out one pack at a time, each to be added to
 ## the collection or dropped back in. An emptied parcel is destroyed.
 
-enum Stage { CHOOSING, BUSY, PACK }
+enum Stage { CHOOSING, BUSY, SLIP, PACK }
 
 var packs: Array[Booster] = []
+## The sales slip it came with, which lists what was first in it.
+var slip := {}
 var delivery: Delivery
 var box := ParcelBox.new()
 
@@ -45,7 +47,8 @@ func take_up() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_stage = Stage.CHOOSING
 	delivery.parcel_viewer.chosen.connect(decide)
-	delivery.parcel_viewer.present(packs, global_position + Vector3.UP * ParcelBox.SIZE.y / 2.0)
+	delivery.parcel_viewer.present(packs, global_position + Vector3.UP * ParcelBox.SIZE.y / 2.0,
+			not slip.is_empty())
 
 
 ## Yes opens the parcel or keeps the pack in hand; no puts either back.
@@ -55,6 +58,9 @@ func decide(yes: bool) -> void:
 			_open()
 		else:
 			_set_down()
+	elif _stage == Stage.SLIP:
+		delivery.parcel_viewer.slip.hide()
+		_unload()
 	elif _stage == Stage.PACK and delivery.booster_viewer.is_presented():
 		_stow(yes)
 
@@ -84,6 +90,16 @@ func _open() -> void:
 	_total = packs.size()
 	delivery.parcel_viewer.set_menu(false)
 	await delivery.parcel_viewer.set_lid(true).finished
+	# The slip is read before any pack is lifted out.
+	if slip.is_empty():
+		_unload()
+	else:
+		delivery.parcel_viewer.slip.present(slip)
+		_stage = Stage.SLIP
+
+
+func _unload() -> void:
+	_stage = Stage.BUSY
 	delivery.booster_viewer.chosen.connect(decide)
 	delivery.booster_viewer.open_requested.connect(_unpack)
 	_lift()

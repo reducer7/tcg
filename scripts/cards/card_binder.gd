@@ -4,6 +4,7 @@ extends CanvasLayer
 ## card out into the viewer.
 
 signal added(card: CardData)
+signal for_sale_changed
 
 const OPEN_TIME := 0.35
 const CLOSE_TIME := 0.25
@@ -16,17 +17,24 @@ const CARD_SHADER := preload("res://shaders/card.gdshader")
 const HANDWRITING := preload("res://assets/fonts/PatrickHand-Regular.ttf")
 const SKULL := preload("res://assets/ours/skull.svg")
 const MISSING_RED := Color(0.95, 0.22, 0.2)
+const SOLD_AMBER := Color("d99a45")
 
 @export var cards: Array[CardData]
 @export var viewer: CardViewer
 
 ## Cards the landlord has taken.
 var missing: Array[CardData] = []
+## Cards sold to Card - S - Mart.
+var sold: Array[CardData] = []
+## Held cards which are to be sold overnight.
+var for_sale: Array[CardData] = []
 var spread := 0
 ## One spread for each set of each card seen: its series, name, whether it is
 ## the bad set, a slot per version which stays null unless held, and which
-## slots have had their card taken.
+## slots have had their card taken or sold.
 var _pages: Array[Dictionary] = []
+## The card out in the viewer, if the binder put it there.
+var _shown: CardData
 ## How many copies are held of each card and finish.
 var _copies := {}
 var _pockets: Array[Button] = []
@@ -56,6 +64,17 @@ func _ready() -> void:
 	viewer.close_requested.connect(func() -> void:
 		if visible:
 			put_back())
+	viewer.action_chosen.connect(_on_viewer_action)
+	var duplicates := Button.new()
+	duplicates.name = "SellDuplicates"
+	duplicates.text = "Sell duplicates"
+	duplicates.position = Vector2(36.0, 172.0)
+	duplicates.focus_mode = Control.FOCUS_NONE
+	duplicates.pressed.connect(mark_duplicates)
+	_root.add_child(duplicates)
+	for_sale_changed.connect(func() -> void:
+		if visible:
+			_fill())
 	hide()
 	set_process(false)
 
@@ -63,6 +82,83 @@ func _ready() -> void:
 func add(card: CardData) -> void:
 	cards.append(card)
 	added.emit(card)
+
+
+## Takes a card out of the collection.
+func remove(card: CardData) -> void:
+	cards.erase(card)
+	if card in for_sale:
+		for_sale.erase(card)
+		for_sale_changed.emit()
+
+
+func set_for_sale(card: CardData, wanted: bool) -> void:
+	if wanted == (card in for_sale):
+		return
+	if wanted:
+		for_sale.append(card)
+	else:
+		for_sale.erase(card)
+	for_sale_changed.emit()
+
+
+## Marks every copy but one of each card and finish.
+func mark_duplicates() -> void:
+	var groups := {}
+	for card in cards:
+		groups.get_or_add([card.card_name, card.finish], []).append(card)
+	for copies: Array in groups.values():
+		var spare := copies.size() - 1 - copies.filter(
+				func(card: CardData) -> bool: return card in for_sale).size()
+		for card: CardData in copies:
+			if spare <= 0:
+				break
+			if card not in for_sale:
+				for_sale.append(card)
+				spare -= 1
+	for_sale_changed.emit()
+
+
+func clear_for_sale() -> void:
+	for_sale.clear()
+	for_sale_changed.emit()
+
+
+## What the cards marked for sale are worth, in cents.
+func sale_value() -> int:
+	var total := 0
+	for card in for_sale:
+		total += maxi(card.value, 0)
+	return total
+
+
+## Every copy held of the same card and finish.
+func _copies_of(card: CardData) -> Array[CardData]:
+	return cards.filter(func(other: CardData) -> bool:
+		return other.card_name == card.card_name and other.finish == card.finish)
+
+
+func _offer_sale() -> void:
+	var copies := _copies_of(_shown)
+	var marked := copies.filter(func(card: CardData) -> bool: return card in for_sale).size()
+	var actions := {}
+	if marked < copies.size():
+		actions[&"sell"] = "Mark for sale  -  %s" % CardUniverse.money(maxi(_shown.value, 0))
+	if marked > 0:
+		actions[&"keep"] = "Unmark" if copies.size() == 1 \
+				else "Unmark (%d of %d marked)" % [marked, copies.size()]
+	viewer.offer_actions(actions)
+
+
+func _on_viewer_action(action: StringName) -> void:
+	if not _shown or not visible:
+		return
+	var wanted := action == &"sell"
+	for card in _copies_of(_shown):
+		if wanted != (card in for_sale):
+			set_for_sale(card, wanted)
+			break
+	_offer_sale()
 
 
 ## Every copy held at its floor value, in cents.
@@ -117,9 +213,12 @@ func take_out(index: int) -> void:
 	_set_body(index, 0.0)
 	_show_labels(false)
 	viewer.open(card, sleeve.get_global_rect())
+	_shown = card
+	_offer_sale()
 
 
 func put_back() -> void:
+	_shown = null
 	viewer.close().tween_callback(func() -> void:
 		_show_labels(true)
 		for i in _sleeved.size():
@@ -160,7 +259,7 @@ func _set_body(index: int, body: float) -> void:
 
 ## The viewer brings its own title and hint.
 func _show_labels(shown: bool) -> void:
-	for label: Control in [$Root/Title, _count, $Root/Hint]:
+	for label: Control in [$Root/Title, _count, $Root/Hint, $Root/SellDuplicates]:
 		label.visible = shown
 
 
@@ -199,6 +298,25 @@ func _add_pocket(page: GridContainer) -> void:
 	gone.pivot_offset = CARD_SIZE / 2.0
 	gone.rotation = deg_to_rad(-14.0)
 	pocket.add_child(gone)
+
+	var tag := Label.new()
+	tag.name = "ForSale"
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var backing := StyleBoxFlat.new()
+	backing.bg_color = SOLD_AMBER
+	backing.set_corner_radius_all(6)
+	backing.content_margin_left = 10.0
+	backing.content_margin_right = 10.0
+	tag.add_theme_stylebox_override("normal", backing)
+	tag.add_theme_color_override("font_color", Color("160e1c"))
+	tag.add_theme_font_size_override("font_size", 16)
+	# Above the card, however far it spills.
+	tag.z_index = 3
+	tag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 6)
+	tag.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	tag.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	pocket.add_child(tag)
 
 	var caption := Label.new()
 	caption.theme_type_variation = &"Muted"
@@ -250,6 +368,8 @@ func _build_pages() -> void:
 		_page_for(found, card).slots[card.finish % POCKETS_PER_SPREAD] = card
 	for card in missing:
 		_page_for(found, card).taken[card.finish % POCKETS_PER_SPREAD] = true
+	for card in sold:
+		_page_for(found, card).sold[card.finish % POCKETS_PER_SPREAD] = true
 	_pages.assign(found.values())
 	var rank := func(page: Dictionary) -> Array:
 		return [page.series, page.name, int(page.bad)]
@@ -262,7 +382,7 @@ func _page_for(found: Dictionary, card: CardData) -> Dictionary:
 		var slots := []
 		slots.resize(POCKETS_PER_SPREAD)
 		found[key] = {series = card.series, name = card.card_name, bad = card.is_bad(),
-				slots = slots, taken = {}}
+				slots = slots, taken = {}, sold = {}}
 	return found[key]
 
 
@@ -275,9 +395,21 @@ func _fill() -> void:
 		var card := _card_in(i)
 		_sleeved[i].visible = card != null
 		_pockets[i].disabled = card == null
-		# A spare copy still fills the pocket.
-		(_pockets[i].get_node("Missing") as Label).visible = \
-				card == null and spread < _pages.size() and _pages[spread].taken.has(i)
+		# A spare copy still fills the pocket. A later confiscation clears the sale,
+		# so one which is both was sold last.
+		var gone: Label = _pockets[i].get_node("Missing")
+		var was_sold: bool = spread < _pages.size() and _pages[spread].sold.has(i)
+		gone.visible = card == null and spread < _pages.size() \
+				and (was_sold or _pages[spread].taken.has(i))
+		gone.text = "Sold" if was_sold else "Missing"
+		gone.add_theme_color_override("font_color", SOLD_AMBER if was_sold else MISSING_RED)
+		var tag: Label = _pockets[i].get_node("ForSale")
+		var marked := 0
+		if card:
+			marked = _copies_of(card).filter(
+					func(copy: CardData) -> bool: return copy in for_sale).size()
+		tag.visible = marked > 0
+		tag.text = "For sale" if marked < 2 else "For sale x%d" % marked
 		var caption: Label = _pockets[i].get_parent().get_child(1)
 		# A blank line keeps unseen pockets the same height.
 		caption.text = card.get_finish_name() if card else " "

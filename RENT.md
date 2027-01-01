@@ -89,8 +89,9 @@ A message in the PC - rent is overdue fines have been applied, rent is doubled -
 
 If player pays rent by two days doubled, rent is considered paid - see successfully paying rent.
 
-The doubled bill is $24 for the overdue week plus $12 for the following week
-($36 total). Paying it advances the next due date by two weeks.
+The doubled bill is $12 for the overdue week, the $1.20 late fee and $24 in
+doubling, rounded up to $38. The $0.80 of rounding is the landlord's "tribute".
+Paying it advances the next due date by two weeks.
 
 Otherwise go to Fifth Time for penalties
 
@@ -111,8 +112,8 @@ While it cannot be paid, Bills offers a "Plead" button. Pressing it changes it t
 ### Eviction (missed fifth time)
 Two things can happen:
 
-1. If the player has insufficient funds and card assets (market value -20%) to cover triple rent, the player is evicted and the game is over. Animation is player in the hall as the room door slams shut "Game over" in foil. Fade to black. Stats screen, and back to start screen.
-2. If the player has sufficient funds and card assets, the player awakes to the door open. There is a note posted to the door "I helped myself - do not be late next time!". Funds + random cards -20% to make triple rent are 'confiscated' from the players inventory. Some cards cannot be confiscated - we will work that later. The landlord takes the cards. Rent cycle starts again. 
+1. If the player has insufficient funds and card assets (market value -20%) to cover the doubled bill ($38), the player is evicted and the game is over. Animation is player in the hall as the room door slams shut "Game over" in foil. Fade to black. Stats screen, and back to start screen.
+2. If the player has sufficient funds and card assets, the player awakes to the door open. There is a note posted to the door with "I have helped myself to square the ledger, don't be late again!" written across it. Funds + random cards -20% to make the doubled bill ($38) are 'confiscated' from the players inventory. Some cards cannot be confiscated - we will work that later. The landlord takes the cards. Rent cycle starts again. 
 
 ### After the landlord has helped himself
 There are no more grace periods. If rent is not paid by Monday morning, he lets
@@ -131,5 +132,9 @@ copy of it fills the pocket.
 
 His message in the PC lists the cash and cards he took.
 
-The door note can be clicked to read it close up.
+The door note is a dot-matrix printout, laid out as in LANDLORD_NOTES.md, and can
+be clicked to read it close up. An overdue notice itemises the bill; an eviction
+notice leaves its amounts as $XX, $YY and $ZZ, as it cannot be settled; after
+the landlord has helped himself it lists what he took, with his tribute being
+whatever he kept above what was owed.
 

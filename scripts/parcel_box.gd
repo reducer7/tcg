@@ -58,6 +58,16 @@ func set_packs(packs: Array[Booster]) -> void:
 		_packs.add_child(pack)
 
 
+## Tucks the sales slip inside the lid.
+func add_slip() -> void:
+	var paper := _material(Color(0.93, 0.89, 0.8))
+	var ink := _material(Color(0.25, 0.2, 0.28))
+	_add_part(_lid, Vector3(0.13, 0.001, 0.15), Vector3(0.0, -0.001, SIZE.z / 2.0), paper)
+	for i in 9:
+		_add_part(_lid, Vector3(0.05 if i % 3 == 2 else 0.1, 0.0005, 0.003),
+				Vector3(0.0, -0.0018, 0.05 + i * 0.012), ink)
+
+
 func _add_logo(parent: Node3D, pixel_size: float, at: Vector3, pitch: float) -> void:
 	var logo: Node3D = BrandSign.new()
 	logo.pixel_size = pixel_size

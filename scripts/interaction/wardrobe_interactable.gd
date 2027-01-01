@@ -39,9 +39,17 @@ func interact(manager: InteractionManager) -> void:
 
 
 func toggle(manager: InteractionManager) -> void:
-	if _has_room(manager):
-		is_open = not is_open
-		swing(OPEN_ANGLE if is_open else 0.0)
+	var from := manager.player.global_position
+	var to := _clear_spot(from)
+	if to.is_equal_approx(from):
+		_flip()
+	else:
+		manager.step_back(to).tween_callback(_flip)
+
+
+func _flip() -> void:
+	is_open = not is_open
+	swing(OPEN_ANGLE if is_open else 0.0)
 
 
 ## Returns how long the doors will take to get there.
@@ -56,10 +64,14 @@ func swing(right_angle: float, left_angle := right_angle) -> float:
 	return DURATION
 
 
-func _has_room(manager: InteractionManager) -> bool:
+## Where someone at `at` must stand for both doors to swing, which may be where
+## they already are.
+func _clear_spot(at: Vector3) -> Vector3:
+	var x := at.x
 	for hinge in [left_hinge, right_hinge]:
-		var offset: Vector3 = manager.player.global_position - hinge.global_position
+		var offset: Vector3 = at - hinge.global_position
 		if Vector2(offset.x, offset.z).length() < SWING_CLEARANCE:
-			manager.show_dialogue(PackedStringArray(["I need to step back first."]))
-			return false
-	return true
+			x = minf(x, hinge.global_position.x
+					- sqrt(SWING_CLEARANCE * SWING_CLEARANCE - offset.z * offset.z) - 0.02)
+	at.x = x
+	return at

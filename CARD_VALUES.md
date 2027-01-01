@@ -162,3 +162,25 @@ Only cards that go on sale ownership become known to the player in market resear
 Player can see NPCs estimated sets - but only if they card was obtained on the open market
 NPCs that sell back to Card S Mart at the floor are unknown.
 
+## Selling Cards
+
+The players and NPC can always sell cards to Card-S-Mart for tthe FLOOR price. 
+
+Sales are finalised overnight.
+
+The player sells these in the PC.
+
+They can be selected from the binder (mark/unmark for sale) to auto pop the sale list, or sell dupes will auto populate a list to sell all dupes. Also available as an option in the binder.
+
+On the PC the sale list: it's a scrollable list sortable by floor price, name or series. A checkmark next to cards to be sold.
+
+Cards checked overnight are sold, and the sale is recorded in the ledger. Funds appear automatically.
+
+Sold cards become part of  Card-S-Marts stock.
+
+
+## Trading/Sell/Buy with NPCS
+TBA
+
+
+

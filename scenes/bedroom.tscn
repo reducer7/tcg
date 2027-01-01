@@ -30,6 +30,8 @@
 [ext_resource type="PackedScene" path="res://scenes/interaction_ui.tscn" id="27_ui"]
 [ext_resource type="Script" path="res://scripts/interaction/dialogue_interactable.gd" id="28_dialogue"]
 [ext_resource type="Script" path="res://scripts/interaction/inspect_interactable.gd" id="29_inspect"]
+[ext_resource type="Script" path="res://scripts/interaction/note_interactable.gd" id="91_note"]
+[ext_resource type="Script" path="res://scripts/hall_bounds.gd" id="92_hall_bounds"]
 [ext_resource type="FontFile" path="res://assets/fonts/PatrickHand-Regular.ttf" id="90_hand"]
 [ext_resource type="Script" path="res://scripts/interaction/computer_interactable.gd" id="30_computer"]
 [ext_resource type="Script" path="res://scripts/interaction/camera_controller.gd" id="31_camera"]
@@ -235,7 +237,7 @@ albedo_color = Color(0.66, 0.55, 0.45, 1)
 size = Vector3(0.42, 0.28, 0.02)
 
 [sub_resource type="BoxMesh" id="RentDoorPaper"]
-size = Vector3(0.4, 0.26, 0.012)
+size = Vector3(0.355, 0.248, 0.012)
 
 [sub_resource type="BoxMesh" id="RentTapeMesh"]
 size = Vector3(0.075, 0.025, 0.006)
@@ -640,25 +642,18 @@ transform = Transform3D(0.12, 0, 0, 0, 0.03, 0, 0, 0, 0.06, -0.71, 1, 0.07)
 [node name="Mesh" parent="Door/OuterHandle" index="0"]
 material_override = SubResource("Paper")
 
-[node name="DoorInteraction" type="Area3D" parent="Door" node_paths=PackedStringArray("hinge", "notice_label")]
+[node name="DoorInteraction" type="Area3D" parent="Door" node_paths=PackedStringArray("hinge", "notice")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.41, 1.02, 0.02)
 script = ExtResource("62_door")
 hinge = NodePath("..")
-notice_label = NodePath("../RentNotice")
+notice = NodePath("../RentNotice")
 
 [node name="Shape" type="CollisionShape3D" parent="Door/DoorInteraction"]
 shape = SubResource("DoorArea")
 
-[node name="RentNotice" type="Label3D" parent="Door"]
+[node name="RentNotice" type="Node3D" parent="Door"]
 transform = Transform3D(0.9968, 0.0799, 0, -0.0799, 0.9968, 0, 0, 0, 1, -0.41, 1.42, 0.058)
 visible = false
-pixel_size = 0.0007
-modulate = Color(0.25, 0.08, 0.12, 1)
-text = "Overdue rent!"
-font_size = 42
-outline_size = 3
-autowrap_mode = 3
-width = 520.0
 
 [node name="Paper" type="MeshInstance3D" parent="Door/RentNotice"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.014)
@@ -666,17 +661,17 @@ mesh = SubResource("RentDoorPaper")
 material_override = SubResource("Paper")
 
 [node name="TapeLeft" type="MeshInstance3D" parent="Door/RentNotice"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.125, 0.003)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.132, 0.003)
 mesh = SubResource("RentTapeMesh")
 material_override = SubResource("RentTape")
 
 [node name="TapeRight" type="MeshInstance3D" parent="Door/RentNotice"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.125, 0.003)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.132, 0.003)
 mesh = SubResource("RentTapeMesh")
 material_override = SubResource("RentTape")
 
 [node name="Zoom" type="Area3D" parent="Door/RentNotice" node_paths=PackedStringArray("inspection_target")]
-script = ExtResource("29_inspect")
+script = ExtResource("91_note")
 type = 1
 prompt = "Read note"
 fov = 35.0
@@ -718,12 +713,10 @@ transform = Transform3D(0.82, 0, 0, 0, 0.2, 0, 0, 0, 0.4, 2.1, -0.102, 3.05)
 [node name="Mesh" parent="ThresholdFloor" index="0"]
 material_override = SubResource("Wood")
 
-[node name="DoorwayBarrier" parent="." instance=ExtResource("1_block")]
-transform = Transform3D(1.2, 0, 0, 0, 2.2, 0, 0, 0, 0.1, 2.1, 1.1, 3.25)
-collision_layer = 4
-
-[node name="Mesh" parent="DoorwayBarrier" index="0"]
-visible = false
+[node name="HallBounds" type="Node3D" parent="." node_paths=PackedStringArray("interaction")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 0, 2.95)
+script = ExtResource("92_hall_bounds")
+interaction = NodePath("../Interaction")
 
 [node name="Bed" parent="." unique_id=2082075180 instance=ExtResource("3_bed")]
 transform = Transform3D(0.625, 0, 0, 0, 0.72, 0, 0, 0, 0.6666667, -2.25, 0, -1.73)
@@ -886,8 +879,6 @@ buys_box = NodePath("../BuysBox/Box")
 selling_box = NodePath("../SellingBox/Box")
 buys_doorstep = NodePath("BuysDoorstep")
 selling_doorstep = NodePath("SellingDoorstep")
-test_sale = ExtResource("55_standard")
-test_order = Array[PackedScene]([ExtResource("55_standard"), ExtResource("56_light"), ExtResource("57_holo"), ExtResource("58_pastel"), ExtResource("59_rare")])
 parcel_viewer = NodePath("../ParcelViewer")
 booster_viewer = NodePath("../BoosterViewer")
 shelf = NodePath("../BoosterShelf")
@@ -1586,13 +1577,14 @@ theme_override_font_sizes/font_size = 64
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PauseMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("interaction", "game")]
+[node name="PauseMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("interaction", "game", "hall")]
 layer = 10
 script = ExtResource("69_pause")
 interaction = NodePath("../Interaction")
 game = NodePath("../GameState")
+hall = NodePath("../HallBounds")
 
-[node name="GameState" type="Node" parent="." node_paths=PackedStringArray("player", "calendar", "wallet", "shelf", "binder", "delivery", "door", "bed", "announcement", "rent_reminder", "door_notice")]
+[node name="GameState" type="Node" parent="." node_paths=PackedStringArray("player", "calendar", "wallet", "shelf", "binder", "delivery", "door", "bed", "announcement", "rent_reminder")]
 script = ExtResource("70_state")
 player = NodePath("../Player")
 calendar = NodePath("../DeskCalendar")
@@ -1604,7 +1596,6 @@ door = NodePath("../Door/DoorInteraction")
 bed = NodePath("../SleepSpot")
 announcement = NodePath("../DayAnnouncement")
 rent_reminder = NodePath("../PosterArt/RentReminder")
-door_notice = NodePath("../Door/RentNotice")
 
 [editable path="Floor"]
 [editable path="SellingBox"]

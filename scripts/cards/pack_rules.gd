@@ -6,6 +6,9 @@ extends RefCounted
 ## NPC is the basic draw, which the player cannot buy.
 enum Type { NPC, STANDARD, LIGHT, PREMIUM_HOLO, SPECIAL_PASTEL, RARE_GOLD, NOIR }
 
+const NAMES: PackedStringArray = [
+	"NPC", "Standard", "Light", "Premium holo", "Special pastel", "Rare gold", "Noir"]
+
 ## Each type's price as a percentage of its series' pack price.
 const PRICE_PERCENT: PackedInt32Array = [100, 80, 125, 150, 180, 300, 200]
 ## How many sets are drawn, the best of which becomes the pack.

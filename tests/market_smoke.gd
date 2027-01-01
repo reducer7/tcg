@@ -1,6 +1,6 @@
 extends SceneTree
-## The nightly collector market: finite supply, ownership, trading, replay and
-## running out.
+## The open market: finite supply, ownership, trading, the player's offers,
+## replay and running out.
 
 
 func _initialize() -> void:
@@ -9,7 +9,6 @@ func _initialize() -> void:
 	var room := universe.place_in_room(1)
 	var mine := universe.open_pack(1, "A")
 	var total := universe.size()
-	var supply := universe.state.count(CardUniverse.State.SUPPLY)
 
 	var started := Time.get_ticks_msec()
 	var opened := 0
@@ -21,22 +20,22 @@ func _initialize() -> void:
 	if opened < 100 or opened == 300:
 		return _fail("NPCs did not sometimes buy and sometimes save: %d packs" % opened)
 	print("30 nights, %d ms each" % ((Time.get_ticks_msec() - started) / 30))
-	print("  %d listed, %d sales, %d news" % [market.listings.size(), market.sales.size(), market.events.size()])
+	print("  %d asks, %d bids, %d sales" % [market.asks.size(), market.bids.size(), market.sales.size()])
 
-	if universe.size() != total or universe.state.count(CardUniverse.State.SUPPLY) != supply - opened * 10:
-		return _fail("The nights did not use up exactly the cards they opened")
+	if universe.size() != total:
+		return _fail("The market made or destroyed cards")
 	if universe.state[room] != CardUniverse.State.ROOM or Array(mine).any(func(id: int) -> bool:
 			return universe.owner[id] != CardUniverse.PLAYER_OWNER):
 		return _fail("The market touched the player's or the bedroom's cards")
-	if market.sales.is_empty() or universe.state.count(CardUniverse.State.LISTED) != market.listings.size():
-		return _fail("Listings and sales did not happen or do not match the cards")
-	for id: int in market.listings:
-		if universe.state[id] != CardUniverse.State.LISTED or universe.owner[id] < CollectorMarket.FIRST_COLLECTOR \
-				or 31 - market.listings[id][0] >= market.listing_nights:
-			return _fail("A listing was wrong or outstayed its time")
+	if market.sales.is_empty() or universe.state.count(CardUniverse.State.LISTED) != market.asks.size():
+		return _fail("Asks and sales did not happen or do not match the cards")
+	for ask: Dictionary in market.asks:
+		if universe.state[ask.card] != CardUniverse.State.LISTED or universe.owner[ask.card] != ask.who \
+				or ask.price < ask.min or ask.min < 1 or 31 - ask.day >= CollectorMarket.LIFE:
+			return _fail("An ask was wrong or outstayed its time")
 	for sale: Array in market.sales:
-		if sale[2] == sale[3]:
-			return _fail("A collector bought from themselves")
+		if sale[2] == sale[3] or sale[4] < CollectorMarket.least(universe, universe.combination_of(sale[1])):
+			return _fail("A collector bought from themselves, or below the minimum")
 
 	# Replay: the same seed, and a save part way, both give the same nights.
 	var again := CardUniverse.generate("smoke")
@@ -52,15 +51,66 @@ func _initialize() -> void:
 	if again.state != universe.state or again.owner != universe.owner or replay.sales != market.sales:
 		return _fail("The same seed did not replay the same market")
 
+	# The player buys what is asked, and nothing happens without the money.
+	var ask: Dictionary = market.asks[0]
+	var bought: int = ask.card
+	market.accept(ask.ref)
+	var deals := market.run_night(universe, 32, {cash = ask.price - 1, cards = mine})
+	if deals.any(func(deal: Dictionary) -> bool: return deal.card == bought):
+		return _fail("The player bought a card they could not pay for")
+	ask = market.asks[0]
+	bought = ask.card
+	market.accept(ask.ref)
+	deals = market.run_night(universe, 33, {cash = ask.price, cards = mine})
+	if not deals.has({card = bought, price = ask.price, bought = true}) \
+			or universe.owner[bought] != CardUniverse.PLAYER_OWNER \
+			or universe.state[bought] != CardUniverse.State.PLAYER:
+		return _fail("The player's accepted purchase was not made")
+
+	# Their own card, asked at $1, is taken up; asked absurdly high it is not.
+	market.post_ask(bought, 100000, 33)
+	market.post_ask(mine[0], 1, 33)
+	var cheap := universe.combination_of(mine[0])
+	var sold := false
+	for day in range(34, 40):
+		for deal: Dictionary in market.run_night(universe, day, {cash = 0, cards = [bought, mine[0]]}):
+			if deal.card == bought:
+				return _fail("Someone paid an absurd price")
+			sold = sold or deal.card == mine[0]
+		if sold:
+			break
+	if not sold and CollectorMarket.least(universe, cheap) == 1:
+		return _fail("Nobody bought a card asked at $1")
+
+	# A bid far over the odds is filled by someone who holds the card.
+	var wanted: int = market.asks.filter(func(offer: Dictionary) -> bool:
+		return offer.who != CardUniverse.PLAYER_OWNER)[0].card
+	var combo := universe.combination_of(wanted)
+	market.post_bid(universe, combo, 0, 40)
+	if market.bids.back().price < 1:
+		return _fail("A bid under $1 was allowed")
+	market.post_bid(universe, combo, 10000, 40)
+	var got := false
+	for day in range(40, 46):
+		for deal: Dictionary in market.run_night(universe, day, {cash = 20000, cards = []}):
+			got = got or (deal.bought and universe.combination_of(deal.card) == combo)
+		if got:
+			break
+	if not got:
+		return _fail("A generous bid went unanswered")
+
+	if market.premium(combo, 100) >= market.premium(-1, 100):
+		return _fail("A card never seen did not carry a premium")
+
 	universe.state.fill(CardUniverse.State.PLAYER)
 	for id in 25:
 		universe.state[id] = CardUniverse.State.SUPPLY
-	market.listings.clear()
-	for day in range(32, 52):
+		universe.owner[id] = CardUniverse.NOBODY
+	market = CollectorMarket.create("smoke")
+	for day in range(2, 22):
 		market.run_night(universe, day)
-	if universe.state.count(CardUniverse.State.SUPPLY) != 0 or market.last_night.opened != 0 \
-			or market.events.filter(func(event: Array) -> bool:
-				return event[1] == "The last booster has been opened").size() != 1:
+	if market.events.filter(func(event: Array) -> bool:
+			return event[1] == "The last booster has been opened").size() < 1:
 		return _fail("Running out of supply was not handled")
 
 	print("Market smoke test passed")

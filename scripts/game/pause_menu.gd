@@ -7,6 +7,7 @@ const MENU := "res://scenes/main_menu.tscn"
 
 @export var interaction: InteractionManager
 @export var game: GameState
+@export var hall: HallBounds
 
 var panel := MenuPanel.new()
 
@@ -55,7 +56,8 @@ func resume() -> void:
 func _show_pause() -> void:
 	panel.show_screen("Paused")
 	panel.add_button("Resume", resume)
-	if not game.game_over:
+	# There is no getting into bed from the hall.
+	if not game.game_over and not hall.contains(interaction.player.global_position):
 		panel.add_button("Fast sleep", _fast_sleep)
 	panel.add_button("Settings", panel.show_settings.bind(_show_pause))
 	panel.add_button("Quit to Menu", _confirm.bind("Quit to Menu", _to_menu))

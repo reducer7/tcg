@@ -2,7 +2,9 @@ class_name InteractionManager
 extends Node
 ## Owns the player's interaction state, and handles E and Escape.
 
-enum State { WALKING, INSPECTING, SEATED, DIALOGUE, HIDING, BROWSING, CHOOSING, SLEEPING }
+enum State { WALKING, INSPECTING, SEATED, DIALOGUE, HIDING, BROWSING, CHOOSING, SLEEPING, STEPPING }
+
+const STEP_TIME := 0.45
 
 @export var player: CharacterBody3D
 @export var detector: InteractionDetector
@@ -105,6 +107,17 @@ func change_state(next: State) -> bool:
 		ui.show_prompt("")
 		_highlight(null)
 	return true
+
+
+## Moves the player out of the way of something about to swing. Callbacks added
+## to the returned tween run once they are clear and in control again.
+func step_back(to: Vector3) -> Tween:
+	change_state(State.STEPPING)
+	var tween := create_tween()
+	tween.tween_property(player, "global_position", to, STEP_TIME) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(change_state.bind(State.WALKING))
+	return tween
 
 
 func show_dialogue(lines: PackedStringArray) -> void:

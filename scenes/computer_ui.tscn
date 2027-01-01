@@ -112,6 +112,13 @@ size_flags_vertical = 3
 theme_type_variation = &"AppButton"
 text = "Market research"
 
+[node name="Orders" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"AppButton"
+text = "Orders and Trades"
+
 [node name="App" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines"]
 visible = false
 layout_mode = 2

@@ -6,6 +6,8 @@ extends CanvasLayer
 
 signal close_requested
 signal chosen(keep: bool)
+## One of the buttons given to offer_actions() was pressed.
+signal action_chosen(action: StringName)
 
 const OPEN_TIME := 0.8
 const CLOSE_TIME := 0.35
@@ -29,6 +31,7 @@ var _closing := false
 var _tween: Tween
 var _flip_tween: Tween
 var _buttons: HBoxContainer
+var _actions := HBoxContainer.new()
 var _choosing := false
 
 @onready var _root: Control = $Root
@@ -67,6 +70,7 @@ func _present(style: Dictionary, from: Rect2, title: String, hint: String) -> vo
 	_hint.text = hint if hint else _default_hint
 	_choosing = false
 	_buttons.hide()
+	offer_actions({})
 	_from = from
 	_turns = TAU
 	_closing = false
@@ -92,6 +96,23 @@ func offer_choice(noun: String) -> void:
 	_choosing = true
 	_buttons.show()
 	_hint.text = "Click the %s to flip it    |    [E] add to collection    |    [Esc] drop" % noun
+
+
+## Shows a button under the card for each action, given as name to label.
+func offer_actions(actions: Dictionary) -> void:
+	for child in _actions.get_children():
+		_actions.remove_child(child)
+		child.queue_free()
+	for action: StringName in actions:
+		var button := Button.new()
+		button.name = action
+		button.text = actions[action]
+		button.custom_minimum_size = Vector2(220.0, 0.0)
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void:
+			if is_open():
+				action_chosen.emit(action))
+		_actions.add_child(button)
 
 
 ## Sends the card back where it came from, or to another place on screen. The
@@ -198,13 +219,15 @@ func _on_gui_input(event: InputEvent) -> void:
 func _build_buttons() -> void:
 	_buttons = HBoxContainer.new()
 	_buttons.name = "Buttons"
-	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	_buttons.add_theme_constant_override("separation", 24)
-	_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_labels.add_child(_buttons)
-	_buttons.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_buttons.offset_top = -74.0
-	_buttons.offset_bottom = -38.0
+	_actions.name = "Actions"
+	for row: HBoxContainer in [_buttons, _actions]:
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 24)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_labels.add_child(row)
+		row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		row.offset_top = -74.0
+		row.offset_bottom = -38.0
 	for choice in [["Drop", false], ["Add to Collection", true]]:
 		var button := Button.new()
 		button.name = "Keep" if choice[1] else "Drop"

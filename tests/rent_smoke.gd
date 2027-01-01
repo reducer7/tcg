@@ -42,10 +42,14 @@ func _run() -> void:
 	rent.advance_day(10, 11)
 	rent.advance_day(14, 15)
 	var due_before_double_payment := rent.next_due_day
-	if rent.stage != RentLedger.Stage.DOUBLED or rent.payment_amount() != 36:
-		_fail("Doubled rent did not include the following week's $12")
+	if rent.stage != RentLedger.Stage.DOUBLED or rent.payment_amount() != 38:
+		_fail("Doubled rent did not add the penalties and the following week's rent")
 		return
-	if rent.pay(17, 35) != 0 or rent.pay(17, 36) != 36 \
+	var bill := rent.note()
+	if bill.kind != "overdue" or bill.rows.size() != 3 or bill.tribute != 80 or bill.total != 3800:
+		_fail("The overdue notice does not add up: %s" % bill)
+		return
+	if rent.pay(17, 37) != 0 or rent.pay(17, 38) != 38 \
 			or rent.next_due_day != due_before_double_payment + 14:
 		_fail("Paying doubled rent did not cover two weeks and advance the due date")
 		return
@@ -57,7 +61,7 @@ func _run() -> void:
 		_fail("An expired first grace period did not add fees")
 		return
 	rent.advance_day(14, 15)
-	if rent.stage != RentLedger.Stage.DOUBLED or rent.payment_amount() != 36:
+	if rent.stage != RentLedger.Stage.DOUBLED or rent.payment_amount() != 38:
 		_fail("An unpaid fee bill did not progress to doubled rent")
 		return
 	rent.advance_day(17, 18)
@@ -90,7 +94,7 @@ func _run() -> void:
 	current_scene = bedroom
 	await process_frame
 	var door_panel: Node3D = bedroom.get_node("Door/Panel")
-	var notice: Label3D = bedroom.get_node("Door/RentNotice")
+	var notice: Node3D = bedroom.get_node("Door/RentNotice")
 	var note_paper := notice.get_node("Paper") as MeshInstance3D
 	if notice.position.z <= door_panel.position.z + door_panel.scale.z / 2.0 \
 			or notice.transform.basis.z.dot(Vector3.BACK) < 0.99 \
@@ -195,6 +199,11 @@ func _run() -> void:
 		_fail("Waking after the landlord's visit did not turn the player to the open door")
 		return
 	manager.end_interaction()
+	var wallet: CashLabel = bedroom.get_node("HUD/Cash")
+	var floated := wallet.get_children().map(func(label: Label) -> String: return label.text)
+	if floated != ["-$%d" % (100 - wallet.cash)]:
+		_fail("The cash the landlord took was not floated by the funds: %s" % [floated])
+		return
 
 	# He has been once, so Monday morning is now enough to bring him back.
 	var cards: Array[CardData] = []
@@ -239,6 +248,17 @@ func _run() -> void:
 			or taken_message.contains("cash") or not taken_message.contains("$5.00"):
 		_fail("The landlord's message did not list what he took: " + taken_message)
 		return
+	var slip := game.rent.note()
+	var listed := 0
+	for row: Array in slip.rows:
+		listed += row[3]
+	var reader: NoteInteractable = bedroom.get_node("Door/RentNotice/Zoom")
+	reader.arrived(null)
+	if slip.kind != "confiscation" or slip.owed != 1200 or slip.taken != listed \
+			or slip.taken < slip.owed or not reader.is_reading():
+		_fail("The note on the door did not itemise what he took: %s" % slip)
+		return
+	reader.leaving()
 
 	# A taken card leaves its pocket marked, unless a spare copy fills it.
 	var binder := game.binder
@@ -258,6 +278,45 @@ func _run() -> void:
 		_fail("A page whose cards were all taken was lost from the binder")
 		return
 	binder.hide()
+
+	# Marked cards are sold overnight for whole dollars, the change is kept, and
+	# only a pocket left empty says so.
+	var delivery: Delivery = bedroom.get_node("Delivery")
+	var standard := game.universe.first_id(CardUniverse.combination(0, 0, CardData.Finish.STANDARD))
+	var copies := [game.make_card(standard), game.make_card(standard + 1)]
+	var foil := game.make_card(gone.id)
+	copies[0].value = 150
+	copies[1].value = 150
+	foil.value = 75
+	binder.missing.clear()
+	binder.cards.assign([copies[0], copies[1], foil])
+	binder.mark_duplicates()
+	binder.mark_duplicates()
+	if binder.for_sale.size() != 1 or not delivery.has_sale():
+		_fail("Selling duplicates did not mark all but one copy")
+		return
+	binder.set_for_sale(foil, true)
+	bedroom.get_node("HUD/Cash").cash = 1
+	game.sell_marked()
+	if bedroom.get_node("HUD/Cash").cash != 3 or game.credit != 25 or delivery.has_sale() \
+			or binder.cards.size() != 1 or game.sales[-1].cents != 225 \
+			or game.universe.state[foil.id] != CardUniverse.State.SUPPLY:
+		_fail("The marked cards were not sold")
+		return
+	binder.open(Vector2.ZERO)
+	var labelled := range(CardBinder.POCKETS_PER_SPREAD).filter(
+			func(i: int) -> bool: return binder.get_pocket(i).get_node("Missing").visible)
+	if labelled != [int(CardData.Finish.FOIL)] \
+			or binder.get_pocket(labelled[0]).get_node("Missing").text != "Sold":
+		_fail("The binder did not mark just the emptied pocket as sold: %s" % [labelled])
+		return
+	binder.hide()
+	binder.set_for_sale(binder.cards[0], true)
+	game.sell_marked()
+	if bedroom.get_node("HUD/Cash").cash != 4 or game.credit != 75:
+		_fail("Kept change was not added to the next sale")
+		return
+	binder.sold.clear()
 
 	bedroom.get_node("HUD/Cash").cash = 11
 	game.binder.cards.clear()

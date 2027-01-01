@@ -212,6 +212,14 @@ func draw(from: PackedInt32Array, random: RandomNumberGenerator) -> PackedInt32A
 	return PackedInt32Array(picked)
 
 
+## Puts a cancelled pack's cards, or ones sold back, into the unopened supply.
+func release(ids: PackedInt32Array, day: int, why := "Order cancelled") -> void:
+	for id in ids:
+		state[id] = State.SUPPLY
+		owner[id] = NOBODY
+		record(id, day, why)
+
+
 ## Sets a Common or Rare card aside to be found lying about. -1 if none is left.
 func place_in_room(day: int) -> int:
 	var plain := Array(supply()).filter(func(id: int) -> bool: return rarity_of(id) <= Rarity.RARE)

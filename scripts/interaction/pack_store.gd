@@ -87,8 +87,7 @@ func buy(design: PackedScene) -> void:
 	if not PackRules.locked_reason(type, game.calendar.day).is_empty() or wallet.cash < cost \
 			or PackRules.packs_left(game.universe, series, type) == 0:
 		return
-	game.delivery.packs_on_order.append(game.order_pack(design, series))
-	wallet.cash -= cost
+	game.buy_pack(design, series, cost)
 	var waiting := game.delivery.packs_on_order.size()
 	_feedback.text = "Ordered. %d pack%s arriving tomorrow." % [waiting, "" if waiting == 1 else "s"]
 	refresh()
