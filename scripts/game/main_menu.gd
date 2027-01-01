@@ -26,7 +26,7 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "Holo Dread"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", Color(1, 0.89, 0.78))
+	title.add_theme_color_override("font_color", Color(0.961, 0.902, 0.827))
 	title.add_theme_font_size_override("font_size", 72)
 	var foil := ShaderMaterial.new()
 	foil.shader = FLOAT_SHADER
@@ -96,11 +96,11 @@ func _show_seed(slot: int) -> void:
 
 func _start(slot: int, universe_seed: String) -> void:
 	SaveGame.start_new(slot, universe_seed.strip_edges())
-	get_tree().change_scene_to_file(GAME)
+	LoadingScreen.start(get_tree(), GAME)
 
 
 func _load(slot: int) -> void:
 	if SaveGame.start_saved(slot):
-		get_tree().change_scene_to_file(GAME)
+		LoadingScreen.start(get_tree(), GAME)
 	else:
 		_show_slots(false)

@@ -27,7 +27,7 @@ var _glow: MeshInstance3D
 func _ready() -> void:
 	prompt = "Pick up booster pack"
 	var body := MeshInstance3D.new()
-	body.mesh = BoosterShelf.bake(pack, self)
+	body.mesh = BoosterShelf.bake(pack, self, series)
 	add_child(body)
 	var bounds := body.mesh.get_aabb()
 	var size := Vector2(bounds.size.x, bounds.size.y)

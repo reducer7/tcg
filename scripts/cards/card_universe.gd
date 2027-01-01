@@ -5,7 +5,7 @@ extends RefCounted
 ## card's ID gives its series, type and finish, so only what can change about it
 ## is stored per card.
 
-enum State { SUPPLY, ROOM, PLAYER, COLLECTOR, LISTED, IN_TRANSIT }
+enum State { SUPPLY, ROOM, PLAYER, COLLECTOR, LISTED, IN_TRANSIT, CONFISCATED, UNOPENED }
 enum Rarity {
 	COMMON, RARE, SUPER_RARE, ULTRA_RARE, SUPER_ULTRA_RARE, SUPER_DUPER_ULTRA_RARE,
 	SINGLE_ISSUE, UNKNOWN,
@@ -33,6 +33,12 @@ const POPULATION := [
 const CARDS_PER_PACK := 10
 const NOBODY := 0
 const PLAYER_OWNER := 1
+## Booster price of each series in dollars, and the share of it which resale
+## returns, from CARD_VALUES.md.
+const PACK_PRICES: PackedInt32Array = [5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597]
+const RETURN_PERCENT: PackedInt32Array = [75, 77, 79, 81, 83, 85, 87, 89, 91, 93, 95, 97, 99]
+## A series' value is split evenly between this many rarities.
+const RARITY_GROUPS := 7
 
 ## Copies of each series, type and finish, and the rarity that gave it.
 var population := PackedInt32Array()
@@ -48,6 +54,8 @@ var history := {}
 var _random := RandomNumberGenerator.new()
 ## The ID of the first card of each combination, then the number of cards.
 var _first := PackedInt32Array()
+## Series index to the floor value of each rarity in it, once worked out.
+var _floors := {}
 
 
 static func combination_count() -> int:
@@ -128,12 +136,58 @@ func rarity_of(id: int) -> Rarity:
 	return rarity[combination_of(id)] as Rarity
 
 
+## What a card of this series and rarity can always be sold for, in cents.
+func floor_value(series: String, of: Rarity) -> int:
+	var index := SERIES.find(series)
+	if not _floors.has(index):
+		var copies := PackedInt32Array()
+		copies.resize(Rarity.size())
+		var from := combination(index, 0, 0)
+		var to := combination(index + 1, 0, 0)
+		for combo in range(from, to):
+			copies[rarity[combo]] += population[combo]
+		var total := _first[to] - _first[from]
+		var values := PackedInt32Array()
+		values.resize(Rarity.size())
+		for i in Rarity.size():
+			if copies[i] > 0:
+				values[i] = base_value(index, total, copies[i])
+		_floors[index] = values
+	return _floors[index][of]
+
+
+## The floor value in cents, rounded up, given how many cards the series has and
+## how many of them share the card's rarity.
+static func base_value(series_index: int, in_series: int, of_rarity: int) -> int:
+	# Whole numbers throughout, so that rounding up is exact.
+	var cents := PACK_PRICES[series_index] * in_series * RETURN_PERCENT[series_index]
+	var shares := CARDS_PER_PACK * RARITY_GROUPS * of_rarity
+	@warning_ignore("integer_division")
+	return (cents + shares - 1) / shares
+
+
+static func money(cents: int) -> String:
+	@warning_ignore("integer_division")
+	return "$%d.%02d" % [cents / 100, cents % 100]
+
+
 ## Takes a booster's cards out of a series' unopened supply and gives them to the
 ## player.
-func open_pack(day: int, series: String) -> PackedInt32Array:
-	var picked := draw(supply(series), _random)
+func open_pack(day: int, series: String, type := PackRules.Type.NPC) -> PackedInt32Array:
+	var picked := PackRules.draw(self, PackRules.pool(self, series, type), type, _random)
 	for id in picked:
 		claim(id, day, "Pulled from a booster")
+	return picked
+
+
+## Chooses the cards of a pack the player has bought and sets them aside until it
+## is opened.
+func reserve_pack(day: int, series: String, type: PackRules.Type) -> PackedInt32Array:
+	var picked := PackRules.draw(self, PackRules.pool(self, series, type), type, _random)
+	for id in picked:
+		state[id] = State.UNOPENED
+		owner[id] = PLAYER_OWNER
+		record(id, day, "Sealed in a booster you bought")
 	return picked
 
 

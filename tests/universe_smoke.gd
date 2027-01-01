@@ -59,6 +59,10 @@ func _initialize() -> void:
 			or loaded.open_pack(2, "A") != universe.open_pack(2, "A"):
 		return _fail("A loaded universe did not carry on where it left off")
 
+	var problem := _check_pack_types()
+	if not problem.is_empty():
+		return _fail(problem)
+
 	# The end of the supply: short packs, then nothing, and nothing dealt twice.
 	universe.state.fill(CardUniverse.State.PLAYER)
 	for id in 4:
@@ -69,6 +73,32 @@ func _initialize() -> void:
 
 	print("Universe smoke test passed")
 	quit()
+
+
+func _check_pack_types() -> String:
+	var universe := CardUniverse.generate("types")
+	var negative := func(id: int) -> bool: return PackRules.is_negative(universe.finish_of(id))
+	for type: PackRules.Type in [PackRules.Type.STANDARD, PackRules.Type.LIGHT]:
+		for pack in 20:
+			if Array(universe.open_pack(1, "A", type)).any(negative):
+				return "A positive pack held a negative card"
+	for pack in 20:
+		if not Array(universe.open_pack(1, "A", PackRules.Type.NOIR)).any(negative):
+			return "A Noir pack held no negative card"
+	if PackRules.price("A", PackRules.Type.STANDARD) != 4 or PackRules.price("A", PackRules.Type.LIGHT) != 7:
+		return "Prices were not multiplied and rounded up"
+
+	# Four positive cards and one negative: a Standard pack is the four and blanks.
+	universe.state.fill(CardUniverse.State.PLAYER)
+	for id in 4:
+		universe.state[id] = CardUniverse.State.SUPPLY
+	universe.state[universe.first_id(CardData.Finish.DEEP_BLACK)] = CardUniverse.State.SUPPLY
+	if PackRules.packs_left(universe, "A", PackRules.Type.STANDARD) != 1 \
+			or universe.reserve_pack(1, "A", PackRules.Type.STANDARD).size() != 4 \
+			or universe.state.count(CardUniverse.State.UNOPENED) != 4 \
+			or PackRules.packs_left(universe, "A", PackRules.Type.STANDARD) != 0:
+		return "A short pack was not made of what was left and set aside"
+	return ""
 
 
 func _fail(message: String) -> void:

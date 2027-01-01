@@ -12,14 +12,18 @@ func _initialize() -> void:
 	var supply := universe.state.count(CardUniverse.State.SUPPLY)
 
 	var started := Time.get_ticks_msec()
+	var opened := 0
 	for day in range(2, 32):
 		market.run_night(universe, day)
-		if market.last_night.opened != 10:
-			return _fail("Ten collectors did not each open a pack")
+		opened += market.last_night.opened
+		if market.last_night.opened > 10 or Array(market.cash).any(func(left: int) -> bool: return left < 0):
+			return _fail("An NPC bought more than one pack, or one they could not afford")
+	if opened < 100 or opened == 300:
+		return _fail("NPCs did not sometimes buy and sometimes save: %d packs" % opened)
 	print("30 nights, %d ms each" % ((Time.get_ticks_msec() - started) / 30))
 	print("  %d listed, %d sales, %d news" % [market.listings.size(), market.sales.size(), market.events.size()])
 
-	if universe.size() != total or universe.state.count(CardUniverse.State.SUPPLY) != supply - 3000:
+	if universe.size() != total or universe.state.count(CardUniverse.State.SUPPLY) != supply - opened * 10:
 		return _fail("The nights did not use up exactly the cards they opened")
 	if universe.state[room] != CardUniverse.State.ROOM or Array(mine).any(func(id: int) -> bool:
 			return universe.owner[id] != CardUniverse.PLAYER_OWNER):
@@ -52,8 +56,8 @@ func _initialize() -> void:
 	for id in 25:
 		universe.state[id] = CardUniverse.State.SUPPLY
 	market.listings.clear()
-	market.run_night(universe, 32)
-	market.run_night(universe, 33)
+	for day in range(32, 52):
+		market.run_night(universe, day)
 	if universe.state.count(CardUniverse.State.SUPPLY) != 0 or market.last_night.opened != 0 \
 			or market.events.filter(func(event: Array) -> bool:
 				return event[1] == "The last booster has been opened").size() != 1:

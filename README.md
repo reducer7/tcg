@@ -14,6 +14,8 @@ The portable Windows editor is installed under
 - **Main menu**: **F5** starts here, with **New Game**, **Load Game**,
   **Settings** and **Quit** (`scenes/main_menu.tscn`). Running
   `scenes/bedroom.tscn` on its own (**F6**) still works, but saves nothing.
+  **New Game** and **Load Game** show a loading screen while the bedroom loads
+  (`scripts/game/loading_screen.gd`).
 - **Pause menu**: **Escape** while walking about offers **Resume**,
   **Settings**, **Quit to Menu** and **Quit Game**.
 - **Settings**: mouse sensitivity and invert X/Y, shared by all saves and kept
@@ -38,17 +40,16 @@ The portable Windows editor is installed under
   rarer card. **Unknown** is unused. Cards are never made again: packs and
   pickups only change who owns them. A card's face is the template frame with its
   name, such as `A-01`, printed at runtime (`scripts/cards/card_face.gd`).
-- **Collector market**: each night ten other collectors (A–J) open a 10-card pack
-  each, of a random series, from the same unopened supply you draw from
-  (`CollectorMarket`, `scripts/market/collector_market.gd`). Each has a favourite
-  series and finish.
+- **Collector market**: ten NPCs buy from the same unopened supply you draw
+  from (`CollectorMarket`, `scripts/market/collector_market.gd`). Each starts
+  with $50, is paid daily for 100 days, and each night either saves or buys one
+  pack, by the purchase profiles in `CARD_VALUES.md`.
   They keep favourites and some other new cards, list spares and the rest, buy
   from one another, and take back anything unsold after a week. **Market
   research** on the computer shows the supply, last night's totals, news of the
-  rarest cards and the latest sales. Prices are stand-ins fixed by rarity
-  (`PLACEHOLDER_PRICES`) until valuation is designed, collectors have unlimited
-  money, and you cannot trade with them yet. The counts and chances are
-  variables at the top of the script.
+  rarest cards and the latest sales. Trades between NPCs still use stand-in
+  prices by rarity (`PLACEHOLDER_PRICES`) and cost them nothing, and you cannot
+  trade with them yet.
 - **WASD**: walk; **mouse**: look. A faint crosshair marks what you are aiming
   at; it is hidden while you are looking at or using something.
 - **E** or **left click**: interact with what you are looking at,
@@ -80,7 +81,9 @@ The portable Windows editor is installed under
   The good versions are Standard, Foil, Holo, Reverse holo, Cosmos, Cracked
   ice, Rainbow and Gold; the bad ones B&W, Misprint, Cursed, Mascara rain, Black
   mould, Dot matrix, Double cursed and Deep black. The binder starts empty. The
-  finishes, card back and glow are drawn by `shaders/card.gdshader`.
+  finishes, card back and glow are drawn by `shaders/card.gdshader`, and the
+  cursed cards' 3D tentacles, which drift towards the mouse, by
+  `shaders/tentacles.gdshaderinc`.
 - **Card pickups**: cards are lying on the side table and the desk, and their
   edge glows while the crosshair is on them. **Left click** or press **E** to
   pick one up and look at it. A third is found by searching the small box (**E**
@@ -100,24 +103,35 @@ The portable Windows editor is installed under
   (`scripts/booster/booster_shelf.gd`) starts empty. Every pack is of one series
   (`Booster`), named when it is held up; the loose pack is series A. Each pickup
   is a `BoosterPickup` (`scripts/booster/booster_pickup.gd`) with its `pack`
-  scene and `series`. The pack designs are in `assets/ours/packs`.
+  scene and `series`. The pack designs are in `assets/ours/packs`. Each wrapper
+  has its type and series printed on the front
+  (`scripts/dev/booster_pack_frame.gd`); artwork is still to come.
 - **Opening packs**: whenever a pack is held up (from the shelf, the desk or a
   parcel), choose **Shuffle open** (**1**: the front two cards go to the back),
-  **Open** (**2**: as packed) or **Reverse open** (**3**: back card first). The
-  top is sliced off, the cards are drawn out face down, the sleeve is destroyed
-  and each card is turned over (click or **E** for the next). There is no
-  backing out; every card goes into the binder. A pack is ten cards taken from
+  **Open** (**2**: as packed), **Reverse open** (**3**: back card first) or
+  **Fast open** (**4**). For the first three the top is sliced off, the cards are
+  drawn out face down, the sleeve is destroyed and each card is turned over
+  (click or **E** for the next). A fast open skips that. All four end with the
+  cards laid out in a grid with their rarity and floor value, where a card
+  wobbles and tilts under the mouse; **Done**, **E** or
+  **Escape** closes it. There is no backing out; every card goes into the binder. A pack is ten cards taken from
   its series' unopened supply when it is opened, at least one of them Rare
   or better, packed with the rarest at the back (`PackOpener`,
   `scripts/booster/pack_opener.gd`).
 - **Trade boxes**: two open boxes by the door, with handwritten "Buys" and
   "Selling" notes (`assets/ours/trade_box.tscn`).
 - **Deliveries**: sleeping puts both boxes outside the door (`Delivery`,
-  `scripts/delivery.gd`). The selling box is emptied, and up to five of the
-  packs on order arrive in a parcel in the buys box; any more wait for the
-  next night. Open the door and press **E** on either box to bring both in. For
-  testing, five packs of random series are on order (`test_order`) and a booster
-  is in the selling box. Nothing can be bought or sold yet.
+  `scripts/delivery.gd`). The selling box is emptied, and every pack on order
+  arrives in the buys box, up to five to a parcel. Open the door and press **E**
+  on either box to bring both in. For testing, five packs of random series are
+  on order (`test_order`) and a booster is in the selling box. Nothing can be
+  sold yet.
+- **Card - S - Mart**: **Buy** on the computer sells booster packs by series and
+  pack type (`PackStore`, `scripts/interaction/pack_store.gd`), delivered the
+  next day. Prices, draw rules and days on sale for each type are in
+  `CARD_VALUES.md` and `PackRules` (`scripts/cards/pack_rules.gd`). Rare gold
+  and Noir are locked until their triggers are designed. The open market is not
+  built yet.
 - **Parcels**: pick one up from the buys box, then **Open** (or **E**) or
   **Drop** (or **Esc**). Opening lifts the packs out one at a time: **Add to
   Collection** sends one to the shelf and **Drop** returns it to the parcel. An
@@ -183,6 +197,15 @@ importing the project in Godot:
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --fixed-fps 60 --script res://tests/interaction_smoke.gd
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --fixed-fps 60 --script res://tests/menu_smoke.gd
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/universe_smoke.gd
+```
+
+To preview the eviction end screen without playing through the story, open
+`tests/eviction_preview.tscn` in Godot and press **F6** (Run Current Scene).
+Alternatively, run this in PowerShell from the project folder. The game window
+stays open; close it to exit. This preview does not load or overwrite a save:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64.exe" --path . --scene res://tests/eviction_preview.tscn
 ```
 
 

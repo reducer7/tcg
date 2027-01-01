@@ -23,7 +23,7 @@ var packs_on_order: Array[Booster] = []
 @export var shelf: BoosterShelf
 @export var hud: CanvasLayer
 
-## The most booster packs delivered in one night.
+## The most booster packs in one parcel.
 const MAX_PACKS := 5
 
 var boxes_outside := false
@@ -44,7 +44,7 @@ func _ready() -> void:
 
 func overnight() -> void:
 	_clear_sale()
-	if not packs_on_order.is_empty():
+	while not packs_on_order.is_empty():
 		_add_parcel(packs_on_order.slice(0, MAX_PACKS))
 		packs_on_order.assign(packs_on_order.slice(MAX_PACKS))
 	_place(true)

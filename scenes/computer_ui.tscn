@@ -98,6 +98,13 @@ size_flags_vertical = 3
 theme_type_variation = &"AppButton"
 text = "Messages"
 
+[node name="Bills" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"AppButton"
+text = "Bills"
+
 [node name="Research" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
 layout_mode = 2
 size_flags_horizontal = 3

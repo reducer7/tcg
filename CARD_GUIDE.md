@@ -39,24 +39,27 @@ Each card/finish combination has a finite number of physical copies.
 
 ## 3. Finish Distribution
 
-| Finish | Mean copies | Variation |
-|---|---:|---:|
-| Standard | 200 | ±10 |
-| Foil | 20 | ±10 |
-| Holo | 20 | ±10 |
-| Cosmos | 20 | ±10 |
-| Cracked Ice | 15 | ±5 |
-| Reverse Holo | 15 | ±5 |
-| Rainbow | 6 | ±3 |
-| Gold | 2 | ±1 |
-| B+W | 10 | ±5 |
-| Misprint | 10 | ±5 |
-| Dot Matrix | 10 | ±5 |
-| Black Mould | 10 | ±5 |
-| Cursed | 5 | ±2 |
-| Mascara Rain | 5 | ±2 |
-| Double Cursed | 1 | Fixed |
-| Deep Black | 1 | Fixed |
+| Finish | Mean copies | Variation | Type |
+|---|---:|---:|---:|
+| Standard | 200 | ±10 | Positive |
+| Foil | 20 | ±10 | Positive |
+| Holo | 20 | ±10 | Positive |
+| Cosmos | 20 | ±10 | Positive |
+| Cracked Ice | 15 | ±5 | Positive |
+| Reverse Holo | 15 | ±5 | Positive |
+| Rainbow | 6 | ±3 | Positive |
+| Gold | 2 | ±1 | Positive |
+| B+W | 10 | ±5 | Negative |
+| Misprint | 10 | ±5 |  Negative |
+| Dot Matrix | 10 | ±5 |  Negative |
+| Black Mould | 10 | ±5 |  Negative |
+| Cursed | 5 | ±2 |  Negative |
+| Mascara Rain | 5 | ±2 |  Negative |
+| Double Cursed | 1 | Fixed | Negative |
+| Deep Black | 1 | Fixed | Negative |
+| Blank | x | Varaible | None |
+
+Blank cards are fillers when a 10 pack cannot be made up from the remaining cards. They have no value and are discarded.
 
 ### Generation rules
 
@@ -161,7 +164,7 @@ Collectors should eventually support different preferences and trading behaviour
 
 ## 8. Player Participation
 
-The intended player economy should support purchasing approximately 0–5 booster packs per in-game day, depending on available funds.
+The intended player economy should support purchasing approximately 0–2 booster packs per in-game day, depending on available funds.
 
 This is an affordability target, not a hard purchase limit.
 
@@ -195,6 +198,8 @@ A relatively common card may become expensive because of demand.
 A very scarce card may have little demand.
 
 The marketplace should evolve naturally as collectors discover and exchange cards.
+
+The FLOOR price is always the minimum a card can be traded for, as Card S Mart will buy it at that price (see CARD_VALUES.md).
 
 ## 10. Determinism and Persistence
 

@@ -27,6 +27,8 @@ const FIRST_BAD := Finish.BLACK_AND_WHITE
 ## Which physical card of the universe this is, and how scarce it is there.
 var id := -1
 var rarity := -1
+## Its floor value in cents.
+var value := -1
 
 
 func get_finish_name() -> String:
@@ -39,7 +41,11 @@ func is_bad() -> bool:
 
 func get_label() -> String:
 	var label := card_name if finish == Finish.STANDARD else "%s · %s" % [card_name, get_finish_name()]
-	return label if rarity < 0 else "%s · %s" % [label, CardUniverse.RARITY_NAMES[rarity]]
+	if rarity >= 0:
+		label += " · " + CardUniverse.RARITY_NAMES[rarity]
+	if value >= 0:
+		label += " · " + CardUniverse.money(value)
+	return label
 
 
 ## The part of the art holding the card, as a fraction of the whole.
@@ -62,3 +68,14 @@ func apply(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("finish", finish)
 	material.set_shader_parameter("region", Vector4(uv.position.x, uv.position.y, uv.size.x, uv.size.y))
 	material.set_shader_parameter("half_width", get_aspect() / 2.0)
+	material.set_shader_parameter("lure", Vector3.ZERO)
+
+
+## Lets a cursed card's tentacles drift towards the mouse, or back to rest. card
+## is where the card is, in the same space as the mouse.
+static func lure(material: ShaderMaterial, mouse: Vector2, card: Rect2, delta: float, drawn := true) -> void:
+	var at := (mouse - card.get_center()) / card.size.y
+	var target := Vector3(at.x, at.y, 1.0) if drawn else Vector3.ZERO
+	var current: Variant = material.get_shader_parameter("lure")
+	var from: Vector3 = current if current != null else Vector3.ZERO
+	material.set_shader_parameter("lure", from.lerp(target, 1.0 - exp(-2.5 * delta)))

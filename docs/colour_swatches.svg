@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1224" height="1660" viewBox="0 0 1224 1660" font-family="Segoe UI, sans-serif">
+<rect width="100%" height="100%" fill="#160E1C"/>
+<text x="24" y="44" font-size="28" font-weight="bold" fill="#F5E6D3">Holo Dread colours</text>
+<text x="24" y="90" font-size="18" font-weight="bold" fill="#D99A45">Surfaces and borders</text>
+<rect x="24" y="104" width="58" height="34" rx="6" fill="#09040E" stroke="#72506E"/><text x="53" y="151" font-size="10" text-anchor="middle" fill="#BAA3B8">#09040E</text>
+<text x="92" y="126" font-size="13" fill="#F5E6D3">Night</text>
+<rect x="24" y="164" width="58" height="34" rx="6" fill="#040109" stroke="#72506E"/><text x="53" y="211" font-size="10" text-anchor="middle" fill="#BAA3B8">#040109</text>
+<text x="92" y="186" font-size="13" fill="#F5E6D3">Dim</text>
+<rect x="24" y="224" width="58" height="34" rx="6" fill="#160E1C" stroke="#72506E"/><text x="53" y="271" font-size="10" text-anchor="middle" fill="#BAA3B8">#160E1C</text>
+<text x="92" y="246" font-size="13" fill="#F5E6D3">Panel</text>
+<rect x="24" y="284" width="58" height="34" rx="6" fill="#251529" stroke="#72506E"/><text x="53" y="331" font-size="10" text-anchor="middle" fill="#BAA3B8">#251529</text>
+<text x="92" y="306" font-size="13" fill="#F5E6D3">Button</text>
+<rect x="24" y="344" width="58" height="34" rx="6" fill="#493052" stroke="#72506E"/><text x="53" y="391" font-size="10" text-anchor="middle" fill="#BAA3B8">#493052</text>
+<text x="92" y="366" font-size="13" fill="#F5E6D3">Hover</text>
+<rect x="24" y="404" width="58" height="34" rx="6" fill="#1D1621" stroke="#72506E"/><text x="53" y="451" font-size="10" text-anchor="middle" fill="#BAA3B8">#1D1621</text>
+<text x="92" y="426" font-size="13" fill="#F5E6D3">Disabled</text>
+<rect x="24" y="464" width="58" height="34" rx="6" fill="#72506E" stroke="#72506E"/><text x="53" y="511" font-size="10" text-anchor="middle" fill="#BAA3B8">#72506E</text>
+<text x="92" y="486" font-size="13" fill="#F5E6D3">Border</text>
+<rect x="24" y="524" width="58" height="34" rx="6" fill="#D99A45" stroke="#72506E"/><text x="53" y="571" font-size="10" text-anchor="middle" fill="#BAA3B8">#D99A45</text>
+<text x="92" y="546" font-size="13" fill="#F5E6D3">Amber</text>
+<text x="424" y="90" font-size="18" font-weight="bold" fill="#D99A45">Text</text>
+<rect x="424" y="104" width="58" height="34" rx="6" fill="#F5E6D3" stroke="#72506E"/><text x="453" y="151" font-size="10" text-anchor="middle" fill="#BAA3B8">#F5E6D3</text>
+<text x="492" y="126" font-size="13" fill="#F5E6D3">Cream</text>
+<rect x="424" y="164" width="58" height="34" rx="6" fill="#FFF5E6" stroke="#72506E"/><text x="453" y="211" font-size="10" text-anchor="middle" fill="#BAA3B8">#FFF5E6</text>
+<text x="492" y="186" font-size="13" fill="#F5E6D3">Bright cream</text>
+<rect x="424" y="224" width="58" height="34" rx="6" fill="#0F0517" stroke="#72506E"/><text x="453" y="271" font-size="10" text-anchor="middle" fill="#BAA3B8">#0F0517</text>
+<text x="492" y="246" font-size="13" fill="#F5E6D3">HUD shadow</text>
+<rect x="424" y="284" width="58" height="34" rx="6" fill="#BAA3B8" stroke="#72506E"/><text x="453" y="331" font-size="10" text-anchor="middle" fill="#BAA3B8">#BAA3B8</text>
+<text x="492" y="306" font-size="13" fill="#F5E6D3">Muted mauve</text>
+<rect x="424" y="344" width="58" height="34" rx="6" fill="#D99A45" stroke="#72506E"/><text x="453" y="391" font-size="10" text-anchor="middle" fill="#BAA3B8">#D99A45</text>
+<text x="492" y="366" font-size="13" fill="#F5E6D3">Amber</text>
+<rect x="424" y="404" width="58" height="34" rx="6" fill="#8C858A" stroke="#72506E"/><text x="453" y="451" font-size="10" text-anchor="middle" fill="#BAA3B8">#8C858A</text>
+<text x="492" y="426" font-size="13" fill="#F5E6D3">Disabled grey</text>
+<rect x="424" y="464" width="58" height="34" rx="6" fill="#F23833" stroke="#72506E"/><text x="453" y="511" font-size="10" text-anchor="middle" fill="#BAA3B8">#F23833</text>
+<text x="492" y="486" font-size="13" fill="#F5E6D3">Missing red</text>
+<text x="824" y="90" font-size="18" font-weight="bold" fill="#D99A45">Binder</text>
+<rect x="824" y="104" width="58" height="34" rx="6" fill="#2B0F3D" stroke="#72506E"/><text x="853" y="151" font-size="10" text-anchor="middle" fill="#BAA3B8">#2B0F3D</text>
+<text x="892" y="126" font-size="13" fill="#F5E6D3">Cover</text>
+<rect x="824" y="164" width="58" height="34" rx="6" fill="#1C0B29" stroke="#72506E"/><text x="853" y="211" font-size="10" text-anchor="middle" fill="#BAA3B8">#1C0B29</text>
+<text x="892" y="186" font-size="13" fill="#F5E6D3">Closed tab</text>
+<rect x="824" y="224" width="58" height="34" rx="6" fill="#130D1C" stroke="#72506E"/><text x="853" y="271" font-size="10" text-anchor="middle" fill="#BAA3B8">#130D1C</text>
+<text x="892" y="246" font-size="13" fill="#F5E6D3">Page</text>
+<rect x="824" y="284" width="58" height="34" rx="6" fill="#9E38D9" stroke="#72506E"/><text x="853" y="331" font-size="10" text-anchor="middle" fill="#BAA3B8">#9E38D9</text>
+<text x="892" y="306" font-size="13" fill="#F5E6D3">Violet edge</text>
+<rect x="824" y="344" width="58" height="34" rx="6" fill="#05040A" stroke="#72506E"/><text x="853" y="391" font-size="10" text-anchor="middle" fill="#BAA3B8">#05040A</text>
+<text x="892" y="366" font-size="13" fill="#F5E6D3">Sleeve</text>
+<text x="824" y="438" font-size="18" font-weight="bold" fill="#D99A45">Cards</text>
+<rect x="824" y="452" width="58" height="34" rx="6" fill="#F5E6D3" stroke="#72506E"/><text x="853" y="499" font-size="10" text-anchor="middle" fill="#BAA3B8">#F5E6D3</text>
+<text x="892" y="474" font-size="13" fill="#F5E6D3">Cream</text>
+<rect x="824" y="512" width="58" height="34" rx="6" fill="#1F1C2B" stroke="#72506E"/><text x="853" y="559" font-size="10" text-anchor="middle" fill="#BAA3B8">#1F1C2B</text>
+<text x="892" y="534" font-size="13" fill="#F5E6D3">Card panel</text>
+<rect x="824" y="572" width="58" height="34" rx="6" fill="#572178" stroke="#72506E"/><text x="853" y="619" font-size="10" text-anchor="middle" fill="#BAA3B8">#572178</text>
+<text x="892" y="594" font-size="13" fill="#F5E6D3">Window purple</text>
+<rect x="824" y="632" width="58" height="34" rx="6" fill="#4CDBE6" stroke="#72506E"/><text x="853" y="679" font-size="10" text-anchor="middle" fill="#BAA3B8">#4CDBE6</text>
+<text x="892" y="654" font-size="13" fill="#F5E6D3">Cyan</text>
+<rect x="824" y="692" width="58" height="34" rx="6" fill="#9E38D9" stroke="#72506E"/><text x="853" y="739" font-size="10" text-anchor="middle" fill="#BAA3B8">#9E38D9</text>
+<text x="892" y="714" font-size="13" fill="#F5E6D3">Violet</text>
+<text x="424" y="558" font-size="18" font-weight="bold" fill="#D99A45">Finishes</text>
+<rect x="424" y="572" width="58" height="34" rx="6" fill="#9E38D9" stroke="#72506E"/><text x="453" y="619" font-size="10" text-anchor="middle" fill="#BAA3B8">#9E38D9</text>
+<rect x="488" y="572" width="58" height="34" rx="6" fill="#4DDBE6" stroke="#72506E"/><text x="517" y="619" font-size="10" text-anchor="middle" fill="#BAA3B8">#4DDBE6</text>
+<text x="556" y="594" font-size="13" fill="#F5E6D3">Standard</text>
+<rect x="424" y="632" width="58" height="34" rx="6" fill="#B8C8E8" stroke="#72506E"/><text x="453" y="679" font-size="10" text-anchor="middle" fill="#BAA3B8">#B8C8E8</text>
+<rect x="488" y="632" width="58" height="34" rx="6" fill="#5A6A90" stroke="#72506E"/><text x="517" y="679" font-size="10" text-anchor="middle" fill="#BAA3B8">#5A6A90</text>
+<text x="556" y="654" font-size="13" fill="#F5E6D3">Foil</text>
+<rect x="424" y="692" width="58" height="34" rx="6" fill="#C759D9" stroke="#72506E"/><text x="453" y="739" font-size="10" text-anchor="middle" fill="#BAA3B8">#C759D9</text>
+<rect x="488" y="692" width="58" height="34" rx="6" fill="#4DDBE6" stroke="#72506E"/><text x="517" y="739" font-size="10" text-anchor="middle" fill="#BAA3B8">#4DDBE6</text>
+<text x="556" y="714" font-size="13" fill="#F5E6D3">Holo</text>
+<rect x="424" y="752" width="58" height="34" rx="6" fill="#7FE0D0" stroke="#72506E"/><text x="453" y="799" font-size="10" text-anchor="middle" fill="#BAA3B8">#7FE0D0</text>
+<rect x="488" y="752" width="58" height="34" rx="6" fill="#A080E0" stroke="#72506E"/><text x="517" y="799" font-size="10" text-anchor="middle" fill="#BAA3B8">#A080E0</text>
+<text x="556" y="774" font-size="13" fill="#F5E6D3">Reverse holo</text>
+<rect x="424" y="812" width="58" height="34" rx="6" fill="#5040C0" stroke="#72506E"/><text x="453" y="859" font-size="10" text-anchor="middle" fill="#BAA3B8">#5040C0</text>
+<rect x="488" y="812" width="58" height="34" rx="6" fill="#D050B0" stroke="#72506E"/><text x="517" y="859" font-size="10" text-anchor="middle" fill="#BAA3B8">#D050B0</text>
+<text x="556" y="834" font-size="13" fill="#F5E6D3">Cosmos</text>
+<rect x="424" y="872" width="58" height="34" rx="6" fill="#A0E8FF" stroke="#72506E"/><text x="453" y="919" font-size="10" text-anchor="middle" fill="#BAA3B8">#A0E8FF</text>
+<rect x="488" y="872" width="58" height="34" rx="6" fill="#3870C0" stroke="#72506E"/><text x="517" y="919" font-size="10" text-anchor="middle" fill="#BAA3B8">#3870C0</text>
+<text x="556" y="894" font-size="13" fill="#F5E6D3">Cracked ice</text>
+<rect x="424" y="932" width="58" height="34" rx="6" fill="#FF5090" stroke="#72506E"/><text x="453" y="979" font-size="10" text-anchor="middle" fill="#BAA3B8">#FF5090</text>
+<rect x="488" y="932" width="58" height="34" rx="6" fill="#40D0FF" stroke="#72506E"/><text x="517" y="979" font-size="10" text-anchor="middle" fill="#BAA3B8">#40D0FF</text>
+<text x="556" y="954" font-size="13" fill="#F5E6D3">Rainbow</text>
+<rect x="424" y="992" width="58" height="34" rx="6" fill="#FFC840" stroke="#72506E"/><text x="453" y="1039" font-size="10" text-anchor="middle" fill="#BAA3B8">#FFC840</text>
+<rect x="488" y="992" width="58" height="34" rx="6" fill="#B06A10" stroke="#72506E"/><text x="517" y="1039" font-size="10" text-anchor="middle" fill="#BAA3B8">#B06A10</text>
+<text x="556" y="1014" font-size="13" fill="#F5E6D3">Gold</text>
+<rect x="424" y="1052" width="58" height="34" rx="6" fill="#D8D8D8" stroke="#72506E"/><text x="453" y="1099" font-size="10" text-anchor="middle" fill="#BAA3B8">#D8D8D8</text>
+<rect x="488" y="1052" width="58" height="34" rx="6" fill="#505050" stroke="#72506E"/><text x="517" y="1099" font-size="10" text-anchor="middle" fill="#BAA3B8">#505050</text>
+<text x="556" y="1074" font-size="13" fill="#F5E6D3">Black and white</text>
+<rect x="424" y="1112" width="58" height="34" rx="6" fill="#FF30C0" stroke="#72506E"/><text x="453" y="1159" font-size="10" text-anchor="middle" fill="#BAA3B8">#FF30C0</text>
+<rect x="488" y="1112" width="58" height="34" rx="6" fill="#20E0FF" stroke="#72506E"/><text x="517" y="1159" font-size="10" text-anchor="middle" fill="#BAA3B8">#20E0FF</text>
+<text x="556" y="1134" font-size="13" fill="#F5E6D3">Misprint</text>
+<rect x="424" y="1172" width="58" height="34" rx="6" fill="#7A20A8" stroke="#72506E"/><text x="453" y="1219" font-size="10" text-anchor="middle" fill="#BAA3B8">#7A20A8</text>
+<rect x="488" y="1172" width="58" height="34" rx="6" fill="#200830" stroke="#72506E"/><text x="517" y="1219" font-size="10" text-anchor="middle" fill="#BAA3B8">#200830</text>
+<text x="556" y="1194" font-size="13" fill="#F5E6D3">Cursed</text>
+<rect x="424" y="1232" width="58" height="34" rx="6" fill="#E01848" stroke="#72506E"/><text x="453" y="1279" font-size="10" text-anchor="middle" fill="#BAA3B8">#E01848</text>
+<rect x="488" y="1232" width="58" height="34" rx="6" fill="#7020B0" stroke="#72506E"/><text x="517" y="1279" font-size="10" text-anchor="middle" fill="#BAA3B8">#7020B0</text>
+<text x="556" y="1254" font-size="13" fill="#F5E6D3">Double cursed</text>
+<rect x="424" y="1292" width="58" height="34" rx="6" fill="#7880A8" stroke="#72506E"/><text x="453" y="1339" font-size="10" text-anchor="middle" fill="#BAA3B8">#7880A8</text>
+<rect x="488" y="1292" width="58" height="34" rx="6" fill="#282840" stroke="#72506E"/><text x="517" y="1339" font-size="10" text-anchor="middle" fill="#BAA3B8">#282840</text>
+<text x="556" y="1314" font-size="13" fill="#F5E6D3">Mascara rain</text>
+<rect x="424" y="1352" width="58" height="34" rx="6" fill="#6A8040" stroke="#72506E"/><text x="453" y="1399" font-size="10" text-anchor="middle" fill="#BAA3B8">#6A8040</text>
+<rect x="488" y="1352" width="58" height="34" rx="6" fill="#1C2810" stroke="#72506E"/><text x="517" y="1399" font-size="10" text-anchor="middle" fill="#BAA3B8">#1C2810</text>
+<text x="556" y="1374" font-size="13" fill="#F5E6D3">Black mould</text>
+<rect x="424" y="1412" width="58" height="34" rx="6" fill="#E6E0C8" stroke="#72506E"/><text x="453" y="1459" font-size="10" text-anchor="middle" fill="#BAA3B8">#E6E0C8</text>
+<rect x="488" y="1412" width="58" height="34" rx="6" fill="#505070" stroke="#72506E"/><text x="517" y="1459" font-size="10" text-anchor="middle" fill="#BAA3B8">#505070</text>
+<text x="556" y="1434" font-size="13" fill="#F5E6D3">Dot matrix</text>
+<rect x="424" y="1472" width="58" height="34" rx="6" fill="#7B2CBF" stroke="#72506E"/><text x="453" y="1519" font-size="10" text-anchor="middle" fill="#BAA3B8">#7B2CBF</text>
+<rect x="488" y="1472" width="58" height="34" rx="6" fill="#14002A" stroke="#72506E"/><text x="517" y="1519" font-size="10" text-anchor="middle" fill="#BAA3B8">#14002A</text>
+<text x="556" y="1494" font-size="13" fill="#F5E6D3">Deep black</text>
+<text x="24" y="618" font-size="18" font-weight="bold" fill="#D99A45">Booster packs</text>
+<rect x="24" y="632" width="58" height="34" rx="6" fill="#29428C" stroke="#72506E"/><text x="53" y="679" font-size="10" text-anchor="middle" fill="#BAA3B8">#29428C</text>
+<rect x="88" y="632" width="58" height="34" rx="6" fill="#8CA1D1" stroke="#72506E"/><text x="117" y="679" font-size="10" text-anchor="middle" fill="#BAA3B8">#8CA1D1</text>
+<rect x="152" y="632" width="58" height="34" rx="6" fill="#293659" stroke="#72506E"/><text x="181" y="679" font-size="10" text-anchor="middle" fill="#BAA3B8">#293659</text>
+<text x="220" y="654" font-size="13" fill="#F5E6D3">Standard</text>
+<rect x="24" y="692" width="58" height="34" rx="6" fill="#CCD6F5" stroke="#72506E"/><text x="53" y="739" font-size="10" text-anchor="middle" fill="#BAA3B8">#CCD6F5</text>
+<rect x="88" y="692" width="58" height="34" rx="6" fill="#F5F7FF" stroke="#72506E"/><text x="117" y="739" font-size="10" text-anchor="middle" fill="#BAA3B8">#F5F7FF</text>
+<rect x="152" y="692" width="58" height="34" rx="6" fill="#9EA8CC" stroke="#72506E"/><text x="181" y="739" font-size="10" text-anchor="middle" fill="#BAA3B8">#9EA8CC</text>
+<text x="220" y="714" font-size="13" fill="#F5E6D3">Light</text>
+<rect x="24" y="752" width="58" height="34" rx="6" fill="#040404" stroke="#72506E"/><text x="53" y="799" font-size="10" text-anchor="middle" fill="#BAA3B8">#040404</text>
+<rect x="88" y="752" width="58" height="34" rx="6" fill="#D1D1D1" stroke="#72506E"/><text x="117" y="799" font-size="10" text-anchor="middle" fill="#BAA3B8">#D1D1D1</text>
+<rect x="152" y="752" width="58" height="34" rx="6" fill="#171717" stroke="#72506E"/><text x="181" y="799" font-size="10" text-anchor="middle" fill="#BAA3B8">#171717</text>
+<text x="220" y="774" font-size="13" fill="#F5E6D3">Noir</text>
+<rect x="24" y="812" width="58" height="34" rx="6" fill="#730F17" stroke="#72506E"/><text x="53" y="859" font-size="10" text-anchor="middle" fill="#BAA3B8">#730F17</text>
+<rect x="88" y="812" width="58" height="34" rx="6" fill="#FFC74C" stroke="#72506E"/><text x="117" y="859" font-size="10" text-anchor="middle" fill="#BAA3B8">#FFC74C</text>
+<rect x="152" y="812" width="58" height="34" rx="6" fill="#9E6B1A" stroke="#72506E"/><text x="181" y="859" font-size="10" text-anchor="middle" fill="#BAA3B8">#9E6B1A</text>
+<text x="220" y="834" font-size="13" fill="#F5E6D3">Rare gold</text>
+<rect x="24" y="872" width="58" height="34" rx="6" fill="#4C1F99" stroke="#72506E"/><text x="53" y="919" font-size="10" text-anchor="middle" fill="#BAA3B8">#4C1F99</text>
+<rect x="88" y="872" width="58" height="34" rx="6" fill="#CCCCFF" stroke="#72506E"/><text x="117" y="919" font-size="10" text-anchor="middle" fill="#BAA3B8">#CCCCFF</text>
+<rect x="152" y="872" width="58" height="34" rx="6" fill="#333366" stroke="#72506E"/><text x="181" y="919" font-size="10" text-anchor="middle" fill="#BAA3B8">#333366</text>
+<text x="220" y="894" font-size="13" fill="#F5E6D3">Premium holo</text>
+<rect x="24" y="932" width="58" height="34" rx="6" fill="#DBC2E6" stroke="#72506E"/><text x="53" y="979" font-size="10" text-anchor="middle" fill="#BAA3B8">#DBC2E6</text>
+<rect x="88" y="932" width="58" height="34" rx="6" fill="#FFEBF5" stroke="#72506E"/><text x="117" y="979" font-size="10" text-anchor="middle" fill="#BAA3B8">#FFEBF5</text>
+<rect x="152" y="932" width="58" height="34" rx="6" fill="#A88AB8" stroke="#72506E"/><text x="181" y="979" font-size="10" text-anchor="middle" fill="#BAA3B8">#A88AB8</text>
+<text x="220" y="954" font-size="13" fill="#F5E6D3">Special pastel</text>
+<text x="824" y="786" font-size="18" font-weight="bold" fill="#D99A45">Room lighting</text>
+<rect x="824" y="800" width="58" height="34" rx="6" fill="#7340A6" stroke="#72506E"/><text x="853" y="847" font-size="10" text-anchor="middle" fill="#BAA3B8">#7340A6</text>
+<text x="892" y="822" font-size="13" fill="#F5E6D3">Violet ambient</text>
+<rect x="824" y="860" width="58" height="34" rx="6" fill="#051F26" stroke="#72506E"/><text x="853" y="907" font-size="10" text-anchor="middle" fill="#BAA3B8">#051F26</text>
+<text x="892" y="882" font-size="13" fill="#F5E6D3">Deep teal</text>
+<rect x="824" y="920" width="58" height="34" rx="6" fill="#30BFCC" stroke="#72506E"/><text x="853" y="967" font-size="10" text-anchor="middle" fill="#BAA3B8">#30BFCC</text>
+<text x="892" y="942" font-size="13" fill="#F5E6D3">Teal light</text>
+<rect x="824" y="980" width="58" height="34" rx="6" fill="#39B8C4" stroke="#72506E"/><text x="853" y="1027" font-size="10" text-anchor="middle" fill="#BAA3B8">#39B8C4</text>
+<text x="892" y="1002" font-size="13" fill="#F5E6D3">Screen teal</text>
+<rect x="824" y="1040" width="58" height="34" rx="6" fill="#FF9E45" stroke="#72506E"/><text x="853" y="1087" font-size="10" text-anchor="middle" fill="#BAA3B8">#FF9E45</text>
+<text x="892" y="1062" font-size="13" fill="#F5E6D3">Warm orange</text>
+<rect x="824" y="1100" width="58" height="34" rx="6" fill="#FF8761" stroke="#72506E"/><text x="853" y="1147" font-size="10" text-anchor="middle" fill="#BAA3B8">#FF8761</text>
+<text x="892" y="1122" font-size="13" fill="#F5E6D3">Coral light</text>
+<text x="24" y="1026" font-size="18" font-weight="bold" fill="#D99A45">Outdoors</text>
+<rect x="24" y="1040" width="58" height="34" rx="6" fill="#FF8C29" stroke="#72506E"/><text x="53" y="1087" font-size="10" text-anchor="middle" fill="#BAA3B8">#FF8C29</text>
+<text x="92" y="1062" font-size="13" fill="#F5E6D3">Sodium orange</text>
+<rect x="24" y="1100" width="58" height="34" rx="6" fill="#FFD185" stroke="#72506E"/><text x="53" y="1147" font-size="10" text-anchor="middle" fill="#BAA3B8">#FFD185</text>
+<text x="92" y="1122" font-size="13" fill="#F5E6D3">Lamp cream</text>
+<rect x="24" y="1160" width="58" height="34" rx="6" fill="#CCB261" stroke="#72506E"/><text x="53" y="1207" font-size="10" text-anchor="middle" fill="#BAA3B8">#CCB261</text>
+<text x="92" y="1182" font-size="13" fill="#F5E6D3">Window gold</text>
+<rect x="24" y="1220" width="58" height="34" rx="6" fill="#131B26" stroke="#72506E"/><text x="53" y="1267" font-size="10" text-anchor="middle" fill="#BAA3B8">#131B26</text>
+<rect x="88" y="1220" width="58" height="34" rx="6" fill="#182438" stroke="#72506E"/><text x="117" y="1267" font-size="10" text-anchor="middle" fill="#BAA3B8">#182438</text>
+<rect x="152" y="1220" width="58" height="34" rx="6" fill="#212E45" stroke="#72506E"/><text x="181" y="1267" font-size="10" text-anchor="middle" fill="#BAA3B8">#212E45</text>
+<text x="220" y="1242" font-size="13" fill="#F5E6D3">Night blues</text>
+<rect x="24" y="1280" width="58" height="34" rx="6" fill="#093333" stroke="#72506E"/><text x="53" y="1327" font-size="10" text-anchor="middle" fill="#BAA3B8">#093333</text>
+<rect x="88" y="1280" width="58" height="34" rx="6" fill="#0E3D42" stroke="#72506E"/><text x="117" y="1327" font-size="10" text-anchor="middle" fill="#BAA3B8">#0E3D42</text>
+<rect x="152" y="1280" width="58" height="34" rx="6" fill="#1A4C40" stroke="#72506E"/><text x="181" y="1327" font-size="10" text-anchor="middle" fill="#BAA3B8">#1A4C40</text>
+<text x="220" y="1302" font-size="13" fill="#F5E6D3">Pine teals</text>
+<rect x="24" y="1340" width="58" height="34" rx="6" fill="#2B7D87" stroke="#72506E"/><text x="53" y="1387" font-size="10" text-anchor="middle" fill="#BAA3B8">#2B7D87</text>
+<text x="92" y="1362" font-size="13" fill="#F5E6D3">Water</text>
+<text x="824" y="1194" font-size="18" font-weight="bold" fill="#D99A45">Props</text>
+<rect x="824" y="1208" width="58" height="34" rx="6" fill="#3D1F4C" stroke="#72506E"/><text x="853" y="1255" font-size="10" text-anchor="middle" fill="#BAA3B8">#3D1F4C</text>
+<text x="892" y="1230" font-size="13" fill="#F5E6D3">Calendar plum</text>
+<rect x="824" y="1268" width="58" height="34" rx="6" fill="#CC9673" stroke="#72506E"/><text x="853" y="1315" font-size="10" text-anchor="middle" fill="#BAA3B8">#CC9673</text>
+<text x="892" y="1290" font-size="13" fill="#F5E6D3">Paper peach</text>
+<rect x="824" y="1328" width="58" height="34" rx="6" fill="#C74557" stroke="#72506E"/><text x="853" y="1375" font-size="10" text-anchor="middle" fill="#BAA3B8">#C74557</text>
+<text x="892" y="1350" font-size="13" fill="#F5E6D3">Coral</text>
+<rect x="824" y="1388" width="58" height="34" rx="6" fill="#38B8C4" stroke="#72506E"/><text x="853" y="1435" font-size="10" text-anchor="middle" fill="#BAA3B8">#38B8C4</text>
+<text x="892" y="1410" font-size="13" fill="#F5E6D3">Calendar teal</text>
+<rect x="824" y="1448" width="58" height="34" rx="6" fill="#40141F" stroke="#72506E"/><text x="853" y="1495" font-size="10" text-anchor="middle" fill="#BAA3B8">#40141F</text>
+<text x="892" y="1470" font-size="13" fill="#F5E6D3">Poster maroon</text>
+<rect x="824" y="1508" width="58" height="34" rx="6" fill="#FFE6AD" stroke="#72506E"/><text x="853" y="1555" font-size="10" text-anchor="middle" fill="#BAA3B8">#FFE6AD</text>
+<text x="892" y="1530" font-size="13" fill="#F5E6D3">Sign cream</text>
+<rect x="824" y="1568" width="58" height="34" rx="6" fill="#85542E" stroke="#72506E"/><text x="853" y="1615" font-size="10" text-anchor="middle" fill="#BAA3B8">#85542E</text>
+<rect x="888" y="1568" width="58" height="34" rx="6" fill="#4C2B17" stroke="#72506E"/><text x="917" y="1615" font-size="10" text-anchor="middle" fill="#BAA3B8">#4C2B17</text>
+<text x="956" y="1590" font-size="13" fill="#F5E6D3">Cardboard</text>
+<text x="24" y="1434" font-size="18" font-weight="bold" fill="#D99A45">Hallway</text>
+<rect x="24" y="1448" width="58" height="34" rx="6" fill="#99A38F" stroke="#72506E"/><text x="53" y="1495" font-size="10" text-anchor="middle" fill="#BAA3B8">#99A38F</text>
+<rect x="88" y="1448" width="58" height="34" rx="6" fill="#546B61" stroke="#72506E"/><text x="117" y="1495" font-size="10" text-anchor="middle" fill="#BAA3B8">#546B61</text>
+<text x="156" y="1470" font-size="13" fill="#F5E6D3">Sage, dado</text>
+<rect x="24" y="1508" width="58" height="34" rx="6" fill="#E6F7FF" stroke="#72506E"/><text x="53" y="1555" font-size="10" text-anchor="middle" fill="#BAA3B8">#E6F7FF</text>
+<text x="92" y="1530" font-size="13" fill="#F5E6D3">Tube white</text>
+<rect x="24" y="1568" width="58" height="34" rx="6" fill="#00803D" stroke="#72506E"/><text x="53" y="1615" font-size="10" text-anchor="middle" fill="#BAA3B8">#00803D</text>
+<text x="92" y="1590" font-size="13" fill="#F5E6D3">Exit green</text>
+</svg>

@@ -4,6 +4,10 @@ extends CardViewer
 ## of the card.
 
 const FOV := 20.0
+## Pack height and top edge as fractions of the screen's, smaller than a card to
+## leave room around it for the title and buttons.
+const PACK_HEIGHT := 0.64
+const PACK_TOP := 0.14
 ## Which card finish lends its confetti and light to each pack finish.
 const STYLES := {
 	"Standard": CardData.Finish.STANDARD,
@@ -31,6 +35,10 @@ func _ready() -> void:
 	_card.hide()
 	_build_view()
 	_build_openers()
+	_buttons.offset_top = -108.0
+	_buttons.offset_bottom = -64.0
+	_buttons.add_theme_constant_override("separation", 48)
+	_buttons.get_node("Keep").text = "Add to Collection  [E]"
 	visibility_changed.connect(func() -> void:
 		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED)
 
@@ -43,6 +51,7 @@ func open_pack(pack: Booster, from: Rect2, count := "", owned := false) -> void:
 	for old in _pivot.get_children():
 		old.free()
 	var model: Node3D = pack.design.instantiate()
+	model.set("series", pack.series)
 	_pivot.add_child(model)
 	var finish: String = model.get("finish_name")
 	_present(CardStyle.of(STYLES.get(finish, CardData.Finish.STANDARD)), from,
@@ -50,9 +59,14 @@ func open_pack(pack: Booster, from: Rect2, count := "", owned := false) -> void:
 			pack.get_title(), finish], "")
 	offer_choice("pack")
 	_buttons.get_node("Keep").visible = not owned
-	_buttons.get_node("Drop").text = "Put back" if owned else "Drop"
-	_hint.text = "Click the pack to flip it    |    [1] [2] [3] open    |    " \
-			+ ("[E] or [Esc] put back" if owned else "[E] add to collection    |    [Esc] drop")
+	_buttons.get_node("Drop").text = "Put back  [E / Esc]" if owned else "Drop  [Esc]"
+	_hint.text = "Click the pack to flip it"
+
+
+func get_card_rect() -> Rect2:
+	var view := _root.size
+	var size := Vector2(view.y * PACK_HEIGHT * 2.0 / 3.0, view.y * PACK_HEIGHT)
+	return Rect2(Vector2((view.x - size.x) / 2.0, view.y * PACK_TOP), size)
 
 
 ## Opens the pack on show, taking its place on screen. Finishes once every card
@@ -63,12 +77,12 @@ func unpack(order: PackOpener.Order) -> void:
 			tween.kill()
 	hide()
 	set_process(false)
-	await opener.open(_pack, order)
+	await opener.open(_pack, order, get_card_rect())
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		var order := [KEY_1, KEY_2, KEY_3].find(event.physical_keycode)
+		var order := [KEY_1, KEY_2, KEY_3, KEY_4].find(event.physical_keycode)
 		if order >= 0 and is_presented():
 			get_viewport().set_input_as_handled()
 			open_requested.emit(order)
@@ -81,16 +95,30 @@ func _build_openers() -> void:
 	_openers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_labels.add_child(_openers)
 	_openers.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	_openers.offset_left = -276.0
-	_openers.offset_right = -36.0
-	_openers.offset_top = -80.0
-	_openers.offset_bottom = 80.0
+	_openers.offset_left = -304.0
+	_openers.offset_right = -56.0
+	_openers.offset_top = -150.0
+	_openers.offset_bottom = 150.0
+	_openers.alignment = BoxContainer.ALIGNMENT_CENTER
+	var heading := Label.new()
+	heading.text = "Open this pack"
+	heading.theme_type_variation = &"Muted"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_openers.add_child(heading)
 	for choice in [["Shuffle", "Shuffle open  [1]", PackOpener.Order.SHUFFLE],
 			["AsPacked", "Open  [2]", PackOpener.Order.AS_PACKED],
-			["Reverse", "Reverse open  [3]", PackOpener.Order.REVERSE]]:
+			["Reverse", "Reverse open  [3]", PackOpener.Order.REVERSE],
+			["Fast", "Fast open  [4]", PackOpener.Order.FAST]]:
+		if choice[2] == PackOpener.Order.FAST:
+			# Set apart from the ways which go through the cards one by one.
+			var gap := Control.new()
+			gap.custom_minimum_size.y = 16.0
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_openers.add_child(gap)
 		var button := Button.new()
 		button.name = choice[0]
 		button.text = choice[1]
+		button.custom_minimum_size.y = 46.0
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(func() -> void:
 			if is_presented():

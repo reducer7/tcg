@@ -13,13 +13,19 @@ const POCKETS_PER_PAGE := 4
 const POCKETS_PER_SPREAD := POCKETS_PER_PAGE * 2
 const CARD_SIZE := Vector2(156, 234)
 const CARD_SHADER := preload("res://shaders/card.gdshader")
+const HANDWRITING := preload("res://assets/fonts/PatrickHand-Regular.ttf")
+const SKULL := preload("res://assets/ours/skull.svg")
+const MISSING_RED := Color(0.95, 0.22, 0.2)
 
 @export var cards: Array[CardData]
 @export var viewer: CardViewer
 
+## Cards the landlord has taken.
+var missing: Array[CardData] = []
 var spread := 0
 ## One spread for each set of each card seen: its series, name, whether it is
-## the bad set, and a slot per version which stays null until seen.
+## the bad set, a slot per version which stays null unless held, and which
+## slots have had their card taken.
 var _pages: Array[Dictionary] = []
 ## How many copies are held of each card and finish.
 var _copies := {}
@@ -57,6 +63,14 @@ func _ready() -> void:
 func add(card: CardData) -> void:
 	cards.append(card)
 	added.emit(card)
+
+
+## Every copy held at its floor value, in cents.
+func collection_value() -> int:
+	var total := 0
+	for card in cards:
+		total += maxi(card.value, 0)
+	return total
 
 
 ## The binder grows out of origin, a screen position.
@@ -172,6 +186,20 @@ func _add_pocket(page: GridContainer) -> void:
 	card.material = material
 	pocket.add_child(card)
 
+	var gone := Label.new()
+	gone.name = "Missing"
+	gone.text = "Missing"
+	gone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gone.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	gone.add_theme_font_override("font", HANDWRITING)
+	gone.add_theme_font_size_override("font_size", 44)
+	gone.add_theme_color_override("font_color", MISSING_RED)
+	gone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	gone.pivot_offset = CARD_SIZE / 2.0
+	gone.rotation = deg_to_rad(-14.0)
+	pocket.add_child(gone)
+
 	var caption := Label.new()
 	caption.theme_type_variation = &"Muted"
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -219,16 +247,23 @@ func _build_pages() -> void:
 	for card in cards:
 		var copy := [card.card_name, card.finish]
 		_copies[copy] = _copies.get(copy, 0) + 1
-		var key := [card.series, card.card_name, card.is_bad()]
-		if not found.has(key):
-			var slots := []
-			slots.resize(POCKETS_PER_SPREAD)
-			found[key] = {series = card.series, name = card.card_name, bad = card.is_bad(), slots = slots}
-		found[key].slots[card.finish % POCKETS_PER_SPREAD] = card
+		_page_for(found, card).slots[card.finish % POCKETS_PER_SPREAD] = card
+	for card in missing:
+		_page_for(found, card).taken[card.finish % POCKETS_PER_SPREAD] = true
 	_pages.assign(found.values())
 	var rank := func(page: Dictionary) -> Array:
 		return [page.series, page.name, int(page.bad)]
 	_pages.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank.call(a) < rank.call(b))
+
+
+func _page_for(found: Dictionary, card: CardData) -> Dictionary:
+	var key := [card.series, card.card_name, card.is_bad()]
+	if not found.has(key):
+		var slots := []
+		slots.resize(POCKETS_PER_SPREAD)
+		found[key] = {series = card.series, name = card.card_name, bad = card.is_bad(),
+				slots = slots, taken = {}}
+	return found[key]
 
 
 func _card_in(pocket: int) -> CardData:
@@ -240,18 +275,30 @@ func _fill() -> void:
 		var card := _card_in(i)
 		_sleeved[i].visible = card != null
 		_pockets[i].disabled = card == null
+		# A spare copy still fills the pocket.
+		(_pockets[i].get_node("Missing") as Label).visible = \
+				card == null and spread < _pages.size() and _pages[spread].taken.has(i)
 		var caption: Label = _pockets[i].get_parent().get_child(1)
 		# A blank line keeps unseen pockets the same height.
 		caption.text = card.get_finish_name() if card else " "
 		if card and _copies[[card.card_name, card.finish]] > 1:
 			caption.text += " x%d" % _copies[[card.card_name, card.finish]]
+		if card and card.value >= 0:
+			caption.text += " · " + CardUniverse.money(card.value)
 		if card:
 			card.apply(_sleeved[i].material)
-			# A leak has to lie over the page and captions around it.
-			_sleeved[i].z_index = 1 if card.finish == CardData.Finish.MASCARA_RAIN else 0
+			# A leak has to lie over the page and captions around it, and tentacles
+			# over the cards around them, leaking ones included.
+			var lie := 0
+			if card.finish in [CardData.Finish.CURSED, CardData.Finish.DOUBLE_CURSED]:
+				lie = 2
+			elif card.finish == CardData.Finish.MASCARA_RAIN:
+				lie = 1
+			_sleeved[i].z_index = lie
 		_set_body(i, 1.0)
 	_fill_tabs()
-	_count.text = "%d cards\nSpread %d of %d" % [cards.size(), spread + 1, _spread_count()]
+	_count.text = "%d cards\nWorth about %s\nSpread %d of %d" % [
+			cards.size(), CardUniverse.money(collection_value()), spread + 1, _spread_count()]
 	_previous.visible = spread > 0
 	_next.visible = spread < _spread_count() - 1
 
@@ -270,12 +317,15 @@ func _fill_tabs() -> void:
 			listed.append(page.series)
 			_add_tab(_series_tabs, page.series, &"SeriesTab", page.series == current.series, i)
 		if page.series == current.series:
-			_add_tab(_card_tabs, page.name + ("-" if page.bad else "+"), &"CardTab", i == spread, i)
+			_add_tab(_card_tabs, page.name, &"CardTab", i == spread, i, SKULL if page.bad else null)
 
 
-func _add_tab(tabs: Container, text: String, style: StringName, is_open: bool, page: int) -> void:
+func _add_tab(tabs: Container, text: String, style: StringName, is_open: bool, page: int,
+		icon: Texture2D = null) -> void:
 	var tab := Button.new()
 	tab.text = text
+	tab.icon = icon
+	tab.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tab.theme_type_variation = style + "Open" if is_open else style
 	tab.focus_mode = Control.FOCUS_NONE
 	tab.pressed.connect(func() -> void: _turn(page - spread))
@@ -298,3 +348,4 @@ func _process(delta: float) -> void:
 		var tilt := Vector2(yaw, pitch).lerp(target, 1.0 - exp(-8.0 * delta))
 		material.set_shader_parameter("yaw", tilt.x)
 		material.set_shader_parameter("pitch", tilt.y)
+		CardData.lure(material, mouse, rect, delta, not viewer.visible)

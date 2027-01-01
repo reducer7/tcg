@@ -30,6 +30,7 @@
 [ext_resource type="PackedScene" path="res://scenes/interaction_ui.tscn" id="27_ui"]
 [ext_resource type="Script" path="res://scripts/interaction/dialogue_interactable.gd" id="28_dialogue"]
 [ext_resource type="Script" path="res://scripts/interaction/inspect_interactable.gd" id="29_inspect"]
+[ext_resource type="FontFile" path="res://assets/fonts/PatrickHand-Regular.ttf" id="90_hand"]
 [ext_resource type="Script" path="res://scripts/interaction/computer_interactable.gd" id="30_computer"]
 [ext_resource type="Script" path="res://scripts/interaction/camera_controller.gd" id="31_camera"]
 [ext_resource type="PackedScene" path="res://scenes/computer_ui.tscn" id="32_computer_ui"]
@@ -222,6 +223,25 @@ albedo_color = Color(0.43, 0.24, 0.21, 1)
 
 [sub_resource type="StandardMaterial3D" id="Paper"]
 albedo_color = Color(0.8, 0.59, 0.45, 1)
+
+[sub_resource type="BoxMesh" id="RentWallPaper"]
+size = Vector3(0.8, 0.52, 0.012)
+
+[sub_resource type="StandardMaterial3D" id="RentWallNote"]
+shading_mode = 0
+albedo_color = Color(0.66, 0.55, 0.45, 1)
+
+[sub_resource type="BoxShape3D" id="RentNoteArea"]
+size = Vector3(0.42, 0.28, 0.02)
+
+[sub_resource type="BoxMesh" id="RentDoorPaper"]
+size = Vector3(0.4, 0.26, 0.012)
+
+[sub_resource type="BoxMesh" id="RentTapeMesh"]
+size = Vector3(0.075, 0.025, 0.006)
+
+[sub_resource type="StandardMaterial3D" id="RentTape"]
+albedo_color = Color(0.72, 0.58, 0.37, 1)
 
 [sub_resource type="StandardMaterial3D" id="Screen"]
 albedo_color = Color(0.11, 0.29, 0.31, 1)
@@ -620,13 +640,54 @@ transform = Transform3D(0.12, 0, 0, 0, 0.03, 0, 0, 0, 0.06, -0.71, 1, 0.07)
 [node name="Mesh" parent="Door/OuterHandle" index="0"]
 material_override = SubResource("Paper")
 
-[node name="DoorInteraction" type="Area3D" parent="Door" node_paths=PackedStringArray("hinge")]
+[node name="DoorInteraction" type="Area3D" parent="Door" node_paths=PackedStringArray("hinge", "notice_label")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.41, 1.02, 0.02)
 script = ExtResource("62_door")
 hinge = NodePath("..")
+notice_label = NodePath("../RentNotice")
 
 [node name="Shape" type="CollisionShape3D" parent="Door/DoorInteraction"]
 shape = SubResource("DoorArea")
+
+[node name="RentNotice" type="Label3D" parent="Door"]
+transform = Transform3D(0.9968, 0.0799, 0, -0.0799, 0.9968, 0, 0, 0, 1, -0.41, 1.42, 0.058)
+visible = false
+pixel_size = 0.0007
+modulate = Color(0.25, 0.08, 0.12, 1)
+text = "Overdue rent!"
+font_size = 42
+outline_size = 3
+autowrap_mode = 3
+width = 520.0
+
+[node name="Paper" type="MeshInstance3D" parent="Door/RentNotice"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.014)
+mesh = SubResource("RentDoorPaper")
+material_override = SubResource("Paper")
+
+[node name="TapeLeft" type="MeshInstance3D" parent="Door/RentNotice"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.125, 0.003)
+mesh = SubResource("RentTapeMesh")
+material_override = SubResource("RentTape")
+
+[node name="TapeRight" type="MeshInstance3D" parent="Door/RentNotice"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.125, 0.003)
+mesh = SubResource("RentTapeMesh")
+material_override = SubResource("RentTape")
+
+[node name="Zoom" type="Area3D" parent="Door/RentNotice" node_paths=PackedStringArray("inspection_target")]
+script = ExtResource("29_inspect")
+type = 1
+prompt = "Read note"
+fov = 35.0
+inspection_target = NodePath("ReadingView")
+
+[node name="Shape" type="CollisionShape3D" parent="Door/RentNotice/Zoom"]
+shape = SubResource("RentNoteArea")
+disabled = true
+
+[node name="ReadingView" type="Marker3D" parent="Door/RentNotice/Zoom"]
+position = Vector3(0, 0, 0.55)
 
 [node name="DoorFrame" type="Node3D" parent="."]
 
@@ -1106,6 +1167,35 @@ text = "we never close"
 font_size = 100
 outline_size = 0
 
+[node name="RentReminder" type="Label3D" parent="PosterArt"]
+transform = Transform3D(0.9976, -0.0698, 0, 0.0698, 0.9976, 0, 0, 0, 1, 1.12, -0.12, 0)
+visible = false
+pixel_size = 0.001
+modulate = Color(0.25, 0.08, 0.12, 1)
+text = "Pay Rent today!"
+font = ExtResource("90_hand")
+font_size = 104
+outline_size = 3
+outline_modulate = Color(0.25, 0.08, 0.12, 1)
+line_spacing = -20.0
+autowrap_mode = 3
+width = 740.0
+
+[node name="Paper" type="MeshInstance3D" parent="PosterArt/RentReminder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.014)
+mesh = SubResource("RentWallPaper")
+material_override = SubResource("RentWallNote")
+
+[node name="TapeLeft" type="MeshInstance3D" parent="PosterArt/RentReminder"]
+transform = Transform3D(1.2, -1.2, 0, 1.2, 1.2, 0, 0, 0, 1, -0.37, 0.23, 0.003)
+mesh = SubResource("RentTapeMesh")
+material_override = SubResource("RentTape")
+
+[node name="TapeRight" type="MeshInstance3D" parent="PosterArt/RentReminder"]
+transform = Transform3D(1.2, 1.2, 0, -1.2, 1.2, 0, 0, 0, 1, 0.37, 0.23, 0.003)
+mesh = SubResource("RentTapeMesh")
+material_override = SubResource("RentTape")
+
 [node name="CatPosterFrame" parent="." instance=ExtResource("1_block")]
 transform = Transform3D(0.012, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -2.744, 1.5, 0.5)
 
@@ -1126,7 +1216,7 @@ offset_left = 20.0
 offset_top = 18.0
 offset_right = 780.0
 offset_bottom = 48.0
-theme_override_colors/font_color = Color(1, 0.87, 0.79, 0.85)
+theme_override_colors/font_color = Color(0.961, 0.902, 0.827, 0.85)
 theme_override_colors/font_shadow_color = Color(0.06, 0.02, 0.09, 1)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
@@ -1143,7 +1233,7 @@ offset_top = 14.0
 offset_right = -20.0
 offset_bottom = 54.0
 grow_horizontal = 0
-theme_override_colors/font_color = Color(1, 0.89, 0.78, 1)
+theme_override_colors/font_color = Color(0.961, 0.902, 0.827, 1)
 theme_override_colors/font_shadow_color = Color(0.06, 0.02, 0.09, 1)
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
@@ -1488,7 +1578,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.89, 0.78, 1)
+theme_override_colors/font_color = Color(0.961, 0.902, 0.827, 1)
 theme_override_colors/font_shadow_color = Color(0.06, 0.02, 0.09, 1)
 theme_override_constants/shadow_offset_x = 3
 theme_override_constants/shadow_offset_y = 3
@@ -1502,7 +1592,7 @@ script = ExtResource("69_pause")
 interaction = NodePath("../Interaction")
 game = NodePath("../GameState")
 
-[node name="GameState" type="Node" parent="." node_paths=PackedStringArray("player", "calendar", "wallet", "shelf", "binder", "delivery", "door", "bed")]
+[node name="GameState" type="Node" parent="." node_paths=PackedStringArray("player", "calendar", "wallet", "shelf", "binder", "delivery", "door", "bed", "announcement", "rent_reminder", "door_notice")]
 script = ExtResource("70_state")
 player = NodePath("../Player")
 calendar = NodePath("../DeskCalendar")
@@ -1512,6 +1602,9 @@ binder = NodePath("../CardBinder")
 delivery = NodePath("../Delivery")
 door = NodePath("../Door/DoorInteraction")
 bed = NodePath("../SleepSpot")
+announcement = NodePath("../DayAnnouncement")
+rent_reminder = NodePath("../PosterArt/RentReminder")
+door_notice = NodePath("../Door/RentNotice")
 
 [editable path="Floor"]
 [editable path="SellingBox"]

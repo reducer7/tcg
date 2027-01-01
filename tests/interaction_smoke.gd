@@ -385,6 +385,37 @@ func _check_boosters(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 		_fail("Opening a pack did not add its cards and use it up")
 		return false
 
+	# A fast open skips the reveal, and its grid is not dismissed by a stray click.
+	cards = binder.cards.size()
+	await _click_at(camera.unproject_position(shelf.get_front_packs()[0].global_position))
+	await create_timer(CardViewer.OPEN_TIME + 0.2).timeout
+	await _tap(KEY_4)
+	for i in 600:
+		if opener.is_showing_grid():
+			break
+		if binder.viewer.visible:
+			_fail("A fast open showed the cards one at a time")
+			return false
+		await physics_frame
+	await _click_at(Vector2(20, 20))
+	if not opener.is_showing_grid() or binder.cards.size() != cards + CardUniverse.CARDS_PER_PACK:
+		_fail("A fast open did not end on the grid of new cards")
+		return false
+	var first: ColorRect = opener.get_node("Root/Cards").get_children().filter(
+			func(node: Node) -> bool: return node is ColorRect)[0]
+	var motion := InputEventMouseMotion.new()
+	motion.position = first.get_global_transform() * (first.size / 2.0)
+	root.push_input(motion, true)
+	await create_timer(0.3).timeout
+	if first.material.get_shader_parameter("glow") < 0.5:
+		_fail("A card in the grid did not react to the mouse")
+		return false
+	await _click_at(opener.get_node("Root/Done").get_global_rect().get_center())
+	await physics_frame
+	if opener.is_running() or opener.visible or manager.state != InteractionManager.State.BROWSING:
+		_fail("Done did not close the grid")
+		return false
+
 	await _tap(KEY_E)
 	await _wait_for_camera()
 	if manager.state != InteractionManager.State.WALKING:
@@ -399,7 +430,7 @@ func _finish_opening(manager: InteractionManager, viewer: CardViewer) -> bool:
 	for i in 6000:
 		if not manager.opener.is_running():
 			return true
-		if viewer.is_presented():
+		if viewer.is_presented() or manager.opener.is_showing_grid():
 			await _tap(KEY_E)
 		else:
 			await physics_frame
@@ -479,7 +510,7 @@ func _check_cards(bedroom: Node3D, player: CharacterBody3D, manager: Interaction
 		await _wait_for_camera()
 		var finish := binder.cards[turn[1] * CardBinder.POCKETS_PER_SPREAD].get_finish_name()
 		var caption: Label = binder.get_pocket(0).get_parent().get_child(1)
-		if binder.spread != turn[1] or binder.is_turning() or caption.text != finish:
+		if binder.spread != turn[1] or binder.is_turning() or caption.text.get_slice(" · ", 0) != finish:
 			_fail("Wrong spread after " + str(turn[0]))
 			return false
 	await _tap(KEY_ESCAPE)
@@ -578,19 +609,21 @@ func _check_tabs(bedroom: Node3D, player: CharacterBody3D, manager: InteractionM
 	var binder: CardBinder = bedroom.get_node("CardBinder")
 	var series := binder.get_node("%SeriesTabs")
 	var cards := binder.get_node("%CardTabs")
+	# A bad set's tab carries a skull.
 	var names := func(tabs: Node) -> Array:
-		return tabs.get_children().map(func(tab: Button) -> String: return tab.text)
+		return tabs.get_children().map(func(tab: Button) -> String:
+			return tab.text + (" skull" if tab.icon else ""))
 	_fill_binder(bedroom, [[2, 12, CardData.Finish.HOLO], [1, 1, CardData.Finish.FOIL],
 			[1, 0, CardData.Finish.STANDARD], [0, 0, CardData.Finish.STANDARD],
 			[0, 0, CardData.Finish.STANDARD], [0, 0, CardData.Finish.DEEP_BLACK]])
 	await _aim(player, Vector3(-0.6, 0.875, 1.2), Vector3(-0.2, 0.89, 0.35))
 	await _tap(KEY_E)
 	await _wait_for_camera()
-	if names.call(series) != ["A", "B", "C"] or names.call(cards) != ["A-01+", "A-01-"]:
+	if names.call(series) != ["A", "B", "C"] or names.call(cards) != ["A-01", "A-01 skull"]:
 		_fail("Wrong tabs: %s %s" % [names.call(series), names.call(cards)])
 		return false
 	var caption: Label = binder.get_pocket(0).get_parent().get_child(1)
-	if caption.text != "Standard x2":
+	if not caption.text.begins_with("Standard x2 · $"):
 		_fail("The second copy was not counted: " + caption.text)
 		return false
 
@@ -599,7 +632,7 @@ func _check_tabs(bedroom: Node3D, player: CharacterBody3D, manager: InteractionM
 	# Only the holo has been seen, and it keeps its own pocket.
 	var filled := range(CardBinder.POCKETS_PER_SPREAD).filter(
 			func(i: int) -> bool: return not binder.get_pocket(i).disabled)
-	if names.call(cards) != ["C-13+"] or filled != [int(CardData.Finish.HOLO)]:
+	if names.call(cards) != ["C-13"] or filled != [int(CardData.Finish.HOLO)]:
 		_fail("Wrong C spread: %s %s" % [names.call(cards), filled])
 		return false
 
@@ -610,7 +643,7 @@ func _check_tabs(bedroom: Node3D, player: CharacterBody3D, manager: InteractionM
 	await _click(binder.get_pocket(int(CardData.Finish.FOIL)))
 	await _wait_for_camera()
 	var title: Label = bedroom.get_node("CardViewer/Root/Labels/Finish")
-	if names.call(cards) != ["B-01+", "B-02+"] or not title.text.begins_with("B-02 · Foil · "):
+	if names.call(cards) != ["B-01", "B-02"] or not title.text.begins_with("B-02 · Foil · "):
 		_fail("Card tab did not open B-02: %s %s" % [names.call(cards), title.text])
 		return false
 	await _tap(KEY_E)
@@ -990,6 +1023,34 @@ func _check_computer(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 		if not camera.global_transform.is_equal_approx(walking_view) or not bedroom.get_node("HUD").visible:
 			_fail("Walking view was not restored after the computer")
 			return false
+
+	# Buying takes the money and orders the pack; Back leaves the shop a step at a time.
+	await _tap(KEY_E)
+	await _wait_for_camera()
+	await _click(computer.get_node(lines + "Home/Apps/Buy"))
+	await _click(computer.get_node(lines + "App/Body").find_child("Mart", true, false))
+	await process_frame
+	var store: PackStore = computer.get_node(lines + "App/Body/PackStore")
+	var funds: int = computer.wallet.cash
+	var ordered: int = computer.game.delivery.packs_on_order.size()
+	var universe := computer.game.universe
+	var sealed := universe.state.count(CardUniverse.State.UNOPENED)
+	# The first on sale is the Standard pack.
+	await _click(store.find_child("Buy", true, false))
+	if computer.wallet.cash != funds - PackRules.price("A", PackRules.Type.STANDARD) \
+			or computer.game.delivery.packs_on_order.size() != ordered + 1 \
+			or universe.state.count(CardUniverse.State.UNOPENED) != sealed + CardUniverse.CARDS_PER_PACK:
+		_fail("Did not buy a booster pack")
+		return false
+	await _tap(KEY_ESCAPE)
+	if store.visible or home.visible:
+		_fail("Did not return to the choice of sellers")
+		return false
+	await _tap(KEY_ESCAPE)
+	await _tap(KEY_ESCAPE)
+	await _wait_for_camera()
+	computer.game.delivery.packs_on_order.pop_back()
+	computer.wallet.cash = funds
 	return true
 
 

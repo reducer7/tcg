@@ -55,12 +55,19 @@ func _run() -> void:
 			return
 
 	var calendar: DeskCalendar = bedroom.get_node("DeskCalendar")
+	if not calendar.can_interact() or calendar.get_interaction_prompt() != "[E] Read calendar":
+		_fail("The calendar cannot be inspected")
+		return
 	for date in [[1, "MON"], [7, "SUN"], [8, "MON"]]:
 		calendar.day = date[0]
 		var shown: String = "%s %s" % [calendar.get_node("Weekday").text, calendar.get_node("Number").text]
 		if shown != "%s %d" % [date[1], date[0]]:
 			_fail("Calendar shows %s on day %d" % [shown, date[0]])
 			return
+	calendar.interact(bedroom.get_node("Interaction"))
+	if bedroom.get_node("Interaction").state != InteractionManager.State.INSPECTING:
+		_fail("Reading the calendar did not bring it into close view")
+		return
 
 	print("Bedroom scale, movement and collision checks passed.")
 	quit(0)

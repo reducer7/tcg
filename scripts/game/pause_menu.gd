@@ -55,10 +55,17 @@ func resume() -> void:
 func _show_pause() -> void:
 	panel.show_screen("Paused")
 	panel.add_button("Resume", resume)
+	if not game.game_over:
+		panel.add_button("Fast sleep", _fast_sleep)
 	panel.add_button("Settings", panel.show_settings.bind(_show_pause))
 	panel.add_button("Quit to Menu", _confirm.bind("Quit to Menu", _to_menu))
 	panel.add_button("Quit Game", _confirm.bind("Quit Game", get_tree().quit))
 	panel.add_text("Seed: " + game.universe_seed, &"Muted")
+
+
+func _fast_sleep() -> void:
+	resume()
+	game.bed.skip_night()
 
 
 ## Only sleeping saves, so leaving is checked first.

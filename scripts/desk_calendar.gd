@@ -1,5 +1,5 @@
 class_name DeskCalendar
-extends Node3D
+extends InspectInteractable
 ## The in-world date. Day 1 is a Monday.
 
 const WEEKDAYS: Array[String] = [
@@ -19,6 +19,9 @@ const COLOURS := {
 }
 
 signal day_started
+
+var rent_paid := false
+var rent_overdue := false
 
 @export_range(1, 9999) var day := 1:
 	set(value):
@@ -46,4 +49,12 @@ func weekday() -> String:
 
 func _show_date() -> void:
 	$Weekday.text = weekday().left(3).to_upper()
-	$Number.text = str(day)
+	$Number.text = str(day) + (" ✓" if rent_paid else "")
+	$RentReminder.visible = rent_overdue or day % 7 == 0
+	$RentReminder.text = "PAY RENT" if rent_overdue or not rent_paid else "PAID"
+
+
+func set_rent_markers(paid: bool, overdue: bool) -> void:
+	rent_paid = paid
+	rent_overdue = overdue
+	_show_date()

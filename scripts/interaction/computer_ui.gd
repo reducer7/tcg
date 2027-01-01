@@ -14,9 +14,10 @@ const CLOSE_TIME := 0.3
 ## Leaves the bedroom showing around the desktop.
 const MARGIN := Vector2(56.0, 36.0)
 const DESCRIPTIONS := {
-	"Buy": "Browse products and inspect listings.",
+	"Buy": "Where would you like to shop?",
 	"Sell": "View owned cards and list items.",
 	"Messages": "Read contacts and notifications.",
+	"Bills": "Review and pay rent.",
 	"Research": "",
 }
 ## The most news and sales the research app lists.
@@ -37,6 +38,19 @@ const REPORT_LINES := 8
 @onready var _report: ScrollContainer = $Desktop/Frame/Workspace/Lines/App/Report
 @onready var _report_text: Label = $Desktop/Frame/Workspace/Lines/App/Report/Text
 @onready var _footer: Label = $Desktop/Frame/Workspace/Lines/Footer
+var _rent_panel := VBoxContainer.new()
+var _rent_summary := Label.new()
+var _rent_payment := Button.new()
+var _rent_plea := Button.new()
+var _rent_feedback := Label.new()
+var _messages_panel := ScrollContainer.new()
+var _messages_list := VBoxContainer.new()
+var _messages_bubble: PanelContainer
+## Where to buy from, and Card - S - Mart's shop.
+var _sellers := HBoxContainer.new()
+var _store: PackStore
+## Whose messages are open, or empty while the senders are listed.
+var _sender := ""
 
 ## How far the desktop has grown: 0 sits on the monitor, 1 is fully open.
 var _progress := 0.0:
@@ -52,16 +66,183 @@ var _tween: Tween
 func _ready() -> void:
 	for app: Button in _apps.get_children():
 		app.pressed.connect(_show_app.bind(app))
-	_back.pressed.connect(_show_home)
+	_back.pressed.connect(_step_back)
 	_stand_up.pressed.connect(stand_up_requested.emit)
 	get_viewport().size_changed.connect(_layout)
 	wallet.changed.connect(_show_funds)
+	if game:
+		game.rent.changed.connect(_refresh_account)
+		_build_account_apps()
+		_build_sellers()
 	_show_funds()
 	hide()
 
 
 func _show_funds() -> void:
 	_funds.text = "Funds: " + wallet.text
+	_refresh_account()
+
+
+func _build_account_apps() -> void:
+	_rent_panel.name = "BillsPanel"
+	_rent_summary.name = "RentSummary"
+	_rent_payment.name = "PayRent"
+	_rent_feedback.name = "RentFeedback"
+	_rent_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rent_payment.pressed.connect(_pay_rent)
+	_rent_panel.add_child(_rent_summary)
+	_rent_panel.add_child(_rent_payment)
+	_rent_plea.name = "Plead"
+	_rent_plea.pressed.connect(func() -> void: game.rent.plead())
+	_rent_panel.add_child(_rent_plea)
+	_messages_bubble = _add_bubble(_apps.get_node("Messages"))
+	_rent_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rent_panel.add_child(_rent_feedback)
+	_rent_panel.hide()
+	_body.add_child(_rent_panel)
+
+	_messages_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_messages_list.name = "MessageList"
+	_messages_panel.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_messages_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_messages_panel.add_child(_messages_list)
+	_messages_panel.hide()
+	_body.add_child(_messages_panel)
+
+
+func _build_sellers() -> void:
+	_sellers.name = "Sellers"
+	_sellers.alignment = BoxContainer.ALIGNMENT_CENTER
+	_sellers.add_theme_constant_override("separation", 16)
+	for seller in [["Mart", "Card - S - Mart"], ["Market", "Open market\n(coming soon)"]]:
+		var button := Button.new()
+		button.name = seller[0]
+		button.text = seller[1]
+		button.theme_type_variation = &"AppButton"
+		button.custom_minimum_size = Vector2(320, 160)
+		button.disabled = seller[0] == "Market"
+		_sellers.add_child(button)
+	(_sellers.get_node("Mart") as Button).pressed.connect(_show_store)
+	_sellers.hide()
+	_body.add_child(_sellers)
+
+
+## Built on first use, as the shelf whose wrappers it sells must be ready.
+func _show_store() -> void:
+	if not _store:
+		_store = PackStore.new()
+		_store.game = game
+		_store.wallet = wallet
+		_body.add_child(_store)
+	_sellers.hide()
+	_description.hide()
+	_store.show()
+	_store.show_series(_store.series)
+	_heading.text = "Buy - Card - S - Mart"
+	_footer.text = "[Esc] Back to Buy"
+	_focus()
+
+
+func _pay_rent() -> void:
+	var paid := game.pay_rent()
+	if paid > 0:
+		_rent_feedback.text = "Payment received. The landlord's receipt is in Messages."
+	elif game.rent.stage == RentLedger.Stage.EVICTION:
+		_rent_feedback.text = "This bill can no longer be paid."
+	else:
+		_rent_feedback.text = "Insufficient funds. Rent cannot be paid partially."
+	_refresh_account()
+
+
+func _refresh_account() -> void:
+	if not game or not is_instance_valid(_rent_summary):
+		return
+	_rent_summary.text = game.rent.status_text(game.calendar.day)
+	var amount := game.rent.payment_amount()
+	_rent_payment.text = "Pay $%d" % amount if amount > 0 else "Eviction notice"
+	_rent_payment.disabled = not game.rent.can_pay(game.calendar.day) or wallet.cash < amount
+	var evicting := game.rent.stage == RentLedger.Stage.EVICTION
+	_rent_plea.visible = evicting
+	_rent_plea.text = "Plea pending. Chances are slim" if game.rent.plea_pending else "Plead"
+	_rent_plea.disabled = game.rent.plea_pending
+	if wallet.cash < amount and amount > 0:
+		_rent_feedback.text = "You need $%d. Cards and partial payments are not accepted." % amount
+	elif evicting or game.rent.can_pay(game.calendar.day):
+		_rent_feedback.text = ""
+	_refresh_messages()
+	if _store and _store.visible:
+		_store.refresh()
+
+
+func _refresh_messages() -> void:
+	_set_bubble(_messages_bubble, game.rent.unread_count())
+	for child in _messages_list.get_children():
+		_messages_list.remove_child(child)
+		child.queue_free()
+	if game.rent.messages.is_empty():
+		_add_message_label("No messages.")
+	elif _sender.is_empty():
+		for sender in game.rent.senders():
+			var button := Button.new()
+			button.name = sender
+			button.text = sender
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.custom_minimum_size.y = 48.0
+			button.pressed.connect(_open_thread.bind(sender))
+			_messages_list.add_child(button)
+			_set_bubble(_add_bubble(button), game.rent.unread_count(sender))
+	else:
+		var recent := game.rent.messages_from(_sender).slice(-20)
+		recent.reverse()
+		for message: Dictionary in recent:
+			_add_message_label("Day %d\n%s" % [message.day, message.text])
+
+
+func _open_thread(sender: String) -> void:
+	_sender = sender
+	_heading.text = "Messages - " + sender
+	_footer.text = "[Esc] Back to Messages"
+	game.rent.mark_read(sender)
+	_refresh_messages()
+	_messages_panel.scroll_vertical = 0
+	_focus()
+
+
+## A number in a circle on the corner of a button, hidden while it is zero.
+static func _add_bubble(button: Button) -> PanelContainer:
+	var bubble := PanelContainer.new()
+	bubble.name = "Bubble"
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var circle := StyleBoxFlat.new()
+	circle.bg_color = Color("d99a45")
+	circle.set_corner_radius_all(14)
+	circle.set_content_margin_all(2.0)
+	bubble.add_theme_stylebox_override("panel", circle)
+	var count := Label.new()
+	count.name = "Count"
+	count.custom_minimum_size = Vector2(24, 24)
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	count.add_theme_color_override("font_color", Color("160e1c"))
+	count.add_theme_font_size_override("font_size", 16)
+	bubble.add_child(count)
+	button.add_child(bubble)
+	bubble.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	bubble.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	bubble.hide()
+	return bubble
+
+
+static func _set_bubble(bubble: PanelContainer, unread: int) -> void:
+	(bubble.get_node("Count") as Label).text = str(unread)
+	bubble.visible = unread > 0
+
+
+func _add_message_label(text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_messages_list.add_child(label)
 
 
 func open(camera: Camera3D, screen: Node3D) -> void:
@@ -92,8 +273,17 @@ func close() -> float:
 func go_back() -> bool:
 	if _blocker.visible or not _app.visible:
 		return false
-	_show_home()
+	_step_back()
 	return true
+
+
+## Out of a sender's messages to the list of senders, out of the shop to the choice
+## of sellers, and otherwise home.
+func _step_back() -> void:
+	if _sender.is_empty() and not (_store and _store.visible):
+		_show_home()
+	else:
+		_show_app(_current)
 
 
 func _grow(to: float, duration: float) -> Tween:
@@ -105,6 +295,7 @@ func _grow(to: float, duration: float) -> Tween:
 
 
 func _show_home() -> void:
+	_sender = ""
 	_app.hide()
 	_home.show()
 	_footer.text = "[Esc] Stand up"
@@ -113,14 +304,30 @@ func _show_home() -> void:
 
 func _show_app(app: Button) -> void:
 	_current = app
+	_sender = ""
 	_heading.text = app.text
 	_description.text = DESCRIPTIONS[app.name]
 	var research := app.name == &"Research" and game != null
+	var bills := app.name == &"Bills"
+	var messages := app.name == &"Messages"
+	var buying := app.name == &"Buy" and game != null
 	_body.visible = not research
 	_report.visible = research
+	$Desktop/Frame/Workspace/Lines/App/Body/Placeholder.visible = \
+			not (bills or messages or research or buying)
+	_description.show()
+	_sellers.visible = buying
+	if _store:
+		_store.hide()
+	_rent_panel.visible = bills
+	_messages_panel.visible = messages
 	if research:
 		_report_text.text = _market_report()
 		_report.scroll_vertical = 0
+	elif bills or messages:
+		_refresh_account()
+		if messages:
+			_messages_panel.scroll_vertical = 0
 	_home.hide()
 	_app.show()
 	_footer.text = "[Esc] Back to Home"

@@ -49,7 +49,7 @@ func set_packs(packs: Array[Booster]) -> void:
 		old.free()
 	for i in packs.size():
 		var pack := MeshInstance3D.new()
-		pack.mesh = BoosterShelf.bake(packs[i].design, self)
+		pack.mesh = BoosterShelf.bake(packs[i].design, self, packs[i].series)
 		var offset := i - (packs.size() - 1) / 2.0
 		pack.position = Vector3(offset * 0.028, WALL + 0.004 + i * 0.007, 0.0)
 		pack.rotation = Vector3(-PI / 2.0, offset * -0.05, 0.0)

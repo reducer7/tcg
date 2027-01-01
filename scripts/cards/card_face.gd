@@ -4,7 +4,7 @@ class_name CardFace
 
 const TEMPLATE := preload("res://assets/cards/void_packs/sample_1.png")
 const SIZE := Vector2i(512, 768)
-const INK := Color(0.96, 0.93, 0.86)
+const INK := Color(0.961, 0.902, 0.827)
 const PANEL := Color(0.12, 0.11, 0.17)
 const CYAN := Color(0.3, 0.86, 0.9)
 ## In template pixels: everything inside the border, going around the emblem.

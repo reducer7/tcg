@@ -2,12 +2,13 @@ class_name PackOpener
 extends CanvasLayer
 ## Opens a booster pack: slices off the top, draws out the cards face down,
 ## shuffles or reverses them if asked, destroys the sleeve and then turns the
-## cards over one at a time. Nothing here can be backed out of, and the cards
-## are in the collection from the moment the pack is cut.
+## cards over one at a time. A fast open skips all that. Either way it ends with
+## every card laid out in a grid. Nothing here can be backed out of, and the
+## cards are in the collection from the moment the pack is cut.
 
 ## SHUFFLE moves the front two cards to the back, AS_PACKED leaves them alone and
-## REVERSE pulls from the back first.
-enum Order { SHUFFLE, AS_PACKED, REVERSE }
+## REVERSE pulls from the back first. FAST goes straight to the grid.
+enum Order { SHUFFLE, AS_PACKED, REVERSE, FAST }
 
 signal _advanced
 
@@ -21,6 +22,14 @@ const CUT := 0.09
 ## Card height as a fraction of the pack's.
 const CARD_HEIGHT := 0.76
 const SHUFFLED := 2
+const GRID_COLUMNS := 5
+## Room above the grid for the title, and below it for the button and hint.
+const GRID_TOP := 88.0
+const GRID_BOTTOM := 84.0
+const CAPTION_HEIGHT := 48.0
+## How far a card in the grid grows and tilts under the mouse.
+const HOVER_GROW := 0.07
+const HOVER_TILT := Vector2(0.4, 0.3)
 
 @export var binder: CardBinder
 ## Deals each pack its cards from the universe.
@@ -28,6 +37,8 @@ const SHUFFLED := 2
 
 var _running := false
 var _waiting := false
+## The grid has assembled and can be dismissed.
+var _grid_ready := false
 var _view: SubViewport
 var _camera: Camera3D
 var _model: Node3D
@@ -36,6 +47,12 @@ var _tween: Tween
 var _pack_rect := Rect2()
 ## The face down cards, the one to be seen first leading.
 var _stack: Array[ColorRect] = []
+## The cards laid out in the grid, each with where it lies on screen.
+var _grid: Array[Dictionary] = []
+var _hovered := -1
+var _mouse := Vector2.ZERO
+## Seconds since the mouse came to rest on the hovered card.
+var _hover_time := 0.0
 
 @onready var _root: Control = $Root
 @onready var _cards: Control = $Root/Cards
@@ -44,6 +61,7 @@ var _stack: Array[ColorRect] = []
 @onready var _slash: ColorRect = $Root/Slash
 @onready var _title: Label = $Root/Title
 @onready var _hint: Label = $Root/Hint
+@onready var _done: Button = $Root/Done
 
 
 func _ready() -> void:
@@ -79,10 +97,53 @@ func _ready() -> void:
 		material.set_shader_parameter("top", part == _top)
 		part.material = material
 	_root.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		# A stray click must not dismiss the grid; only Done and keys do.
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+				and not _grid_ready:
 			advance())
+	_done.pressed.connect(advance)
 	binder.viewer.close_requested.connect(advance)
+	set_process(false)
 	hide()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mouse = (_root.make_input_local(event) as InputEventMouseMotion).position
+
+
+## A hovered card jiggles, then settles into leaning towards the mouse.
+func _process(delta: float) -> void:
+	var over := -1
+	for i in _grid.size():
+		if (_grid[i].rect as Rect2).has_point(_mouse):
+			over = i
+	if over != _hovered:
+		_hovered = over
+		_hover_time = 0.0
+	_hover_time += delta
+	var ease_in := 1.0 - exp(-12.0 * delta)
+	for i in _grid.size():
+		var entry := _grid[i]
+		var rect: Rect2 = entry.rect
+		var lift := 0.0
+		var target := Vector2.ZERO
+		if i == _hovered:
+			lift = 1.0
+			var offset := ((_mouse - rect.get_center()) / (rect.size / 2.0)).clamp(-Vector2.ONE, Vector2.ONE)
+			target = offset * HOVER_TILT
+		entry.lift = lerpf(entry.lift, lift, ease_in)
+		entry.tilt = (entry.tilt as Vector2).lerp(target, ease_in)
+		var wobble := Vector2.ZERO
+		if i == _hovered:
+			wobble = Vector2(sin(_hover_time * 16.0) * 0.35, sin(_hover_time * 12.0) * 0.2) * exp(-_hover_time * 4.0)
+		var face: ColorRect = entry.face
+		face.scale = Vector2.ONE * entry.scale * (1.0 + HOVER_GROW * entry.lift)
+		var material := face.material as ShaderMaterial
+		material.set_shader_parameter("yaw", entry.tilt.x + wobble.x)
+		material.set_shader_parameter("pitch", -entry.tilt.y + wobble.y)
+		material.set_shader_parameter("glow", entry.lift)
+		CardData.lure(material, _mouse, rect, delta)
 
 
 ## The same cards, in the order they will be seen.
@@ -100,45 +161,61 @@ func is_running() -> bool:
 	return _running
 
 
-## Moves on from the card being looked at.
+func is_showing_grid() -> bool:
+	return _grid_ready
+
+
+## Moves on from the card being looked at, or from the grid.
 func advance() -> void:
 	if _waiting and binder.viewer.is_presented():
 		_waiting = false
 		_advanced.emit()
+	elif _grid_ready:
+		_grid_ready = false
+		_advanced.emit()
 
 
-## Finishes once the last card has been seen.
-func open(pack: Booster, order: Order) -> void:
+## from is where the pack is on screen. Finishes once the grid is dismissed.
+func open(pack: Booster, order: Order, from: Rect2) -> void:
 	_running = true
-	var packed := game.draw_pack(pack.series)
+	var packed := game.draw_pack(pack)
 	var seen := arrange(packed, order)
 	for found in seen:
 		binder.add(found)
-	_show_pack(pack)
+	_show_pack(pack, from)
+	var blanks := CardUniverse.CARDS_PER_PACK - packed.size()
+	if blanks > 0:
+		_title.text += " · %d blank%s discarded" % [blanks, "" if blanks == 1 else "s"]
 	_deal(packed)
-	await _slice()
-	await _draw_out()
-	# The last packs of a universe may run short.
-	if order == Order.SHUFFLE and _stack.size() > SHUFFLED:
-		await _shuffle()
-	elif order == Order.REVERSE and _stack.size() > 1:
-		await _reverse()
-	await _destroy_sleeve()
-	await _reveal(seen)
+	if order == Order.FAST:
+		await _tear_open()
+	else:
+		await _slice()
+		await _draw_out()
+		# The last packs of a universe may run short.
+		if order == Order.SHUFFLE and _stack.size() > SHUFFLED:
+			await _shuffle()
+		elif order == Order.REVERSE and _stack.size() > 1:
+			await _reverse()
+		await _destroy_sleeve()
+		await _reveal(seen)
+	await _show_grid(seen, order == Order.FAST)
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	hide()
 	_running = false
 
 
-func _show_pack(pack: Booster) -> void:
+func _show_pack(pack: Booster, from: Rect2) -> void:
 	if _model:
 		_model.free()
 	_model = pack.design.instantiate()
+	_model.set("series", pack.series)
 	_view.add_child(_model)
 	_title.text = "Opening: %s · %s" % [pack.get_title(), _model.get("finish_name")]
 	_hint.text = ""
 
-	_pack_rect = binder.viewer.get_card_rect()
+	_pack_rect = from
+	_done.hide()
 	var size := _pack_rect.size * PADDING
 	_view.size = Vector2i(size)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -161,6 +238,8 @@ func _deal(packed: Array[CardData]) -> void:
 	for old in _cards.get_children():
 		old.free()
 	_stack.clear()
+	_grid.clear()
+	_hovered = -1
 	var size := _card_size() * PADDING
 	for i in packed.size():
 		var face := ColorRect.new()
@@ -279,6 +358,85 @@ func _destroy_sleeve() -> void:
 	await _tween.finished
 	_sleeve.hide()
 	_top.hide()
+
+
+## The top and sleeve fall away at once.
+func _tear_open() -> void:
+	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween.tween_property(_top, "position", _top.position + Vector2(120.0, -160.0), 0.25)
+	_tween.tween_property(_top, "rotation", 0.5, 0.25)
+	_tween.tween_property(_top, "modulate:a", 0.0, 0.25)
+	_tween.tween_property(_sleeve, "position:y", _sleeve.position.y + _pack_rect.size.y * 0.6, 0.25)
+	_tween.tween_property(_sleeve, "modulate:a", 0.0, 0.25)
+	await _tween.finished
+	_sleeve.hide()
+	_top.hide()
+
+
+## Every card spreads out face up, in the order seen, each captioned. Finishes
+## once dismissed.
+func _show_grid(seen: Array[CardData], face_down: bool) -> void:
+	var faces := {}
+	for face: ColorRect in _cards.get_children():
+		faces[face.get_meta("card")] = face
+	var screen := _root.size
+	var cell := Vector2(0.0, (screen.y - GRID_TOP - GRID_BOTTOM) / 2.0)
+	var card_height := cell.y - CAPTION_HEIGHT - 12.0
+	cell.x = minf(card_height * 2.0 / 3.0 + 52.0, (screen.x - 48.0) / GRID_COLUMNS)
+	var captions: Array[Label] = []
+	var total := 0
+	_title.text = _title.text.replace("Opening:", "Opened:")
+	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	for i in seen.size():
+		var card := seen[i]
+		var face: ColorRect = faces[card]
+		@warning_ignore("integer_division")
+		var row := i / GRID_COLUMNS
+		var in_row := mini(GRID_COLUMNS, seen.size() - row * GRID_COLUMNS)
+		var left := (screen.x - cell.x * in_row) / 2.0 + cell.x * (i % GRID_COLUMNS)
+		var top := GRID_TOP + cell.y * row
+		var center := Vector2(left + cell.x / 2.0, top + card_height / 2.0)
+		if not face_down:
+			face.position = _pack_rect.get_center() - face.size / 2.0
+			(face.material as ShaderMaterial).set_shader_parameter("yaw", 0.0)
+		face.show()
+		var card_scale := card_height / _card_size().y
+		var card_size := Vector2(card_height * 2.0 / 3.0, card_height)
+		_grid.append({face = face, rect = Rect2(center - card_size / 2.0, card_size),
+				scale = card_scale, lift = 0.0, tilt = Vector2.ZERO})
+		var delay := i * 0.03
+		_tween.tween_property(face, "position", center - face.size / 2.0, 0.35).set_delay(delay)
+		_tween.tween_property(face, "scale", Vector2.ONE * card_scale, 0.35).set_delay(delay)
+		if face_down:
+			_tween.tween_property(face.material, "shader_parameter/yaw", 0.0, 0.35).set_delay(delay)
+
+		var caption := Label.new()
+		caption.text = "%s\n%s · %s" % [
+				card.card_name if card.finish == CardData.Finish.STANDARD \
+						else "%s · %s" % [card.card_name, card.get_finish_name()],
+				CardUniverse.RARITY_NAMES[card.rarity], CardUniverse.money(card.value)]
+		caption.theme_type_variation = &"Muted"
+		caption.add_theme_font_size_override("font_size", 14)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		caption.position = Vector2(left, top + card_height + 4.0)
+		caption.size = Vector2(cell.x, CAPTION_HEIGHT)
+		caption.modulate.a = 0.0
+		_cards.add_child(caption)
+		captions.append(caption)
+		_tween.tween_property(caption, "modulate:a", 1.0, 0.2).set_delay(delay + 0.25)
+		total += maxi(card.value, 0)
+	await _tween.finished
+	_hint.text = "%d cards added to your collection, worth %s    |    [E] or [Esc] to continue" \
+			% [seen.size(), CardUniverse.money(total)]
+	_done.show()
+	_grid_ready = true
+	# The mouse may already be resting on a card.
+	_mouse = _root.get_local_mouse_position()
+	set_process(true)
+	await _advanced
+	set_process(false)
+	_done.hide()
 
 
 func _reveal(seen: Array[CardData]) -> void:

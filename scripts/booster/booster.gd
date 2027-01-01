@@ -4,6 +4,9 @@ extends Resource
 
 var design: PackedScene
 var series := "A"
+## The cards set aside for a bought pack. A pack found or given has none, and
+## they are drawn when it is opened.
+var cards := PackedInt32Array()
 
 
 static func make(of_design: PackedScene, of_series: String) -> Booster:

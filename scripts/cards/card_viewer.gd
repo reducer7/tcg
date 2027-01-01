@@ -225,6 +225,7 @@ func _process(delta: float) -> void:
 	# A lazy sway keeps the foil alive while the mouse is still.
 	target += Vector2(sin(_time * 0.9), cos(_time * 0.7)) * 0.05
 	_tilt = _tilt.lerp(target, 1.0 - exp(-8.0 * delta))
+	CardData.lure(_material, _root.get_local_mouse_position(), rect, delta)
 	_layout()
 
 

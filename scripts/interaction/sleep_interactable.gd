@@ -86,6 +86,16 @@ func arrived(camera: Camera3D) -> void:
 func left() -> void:
 	# The HUD returns first, for the day announcement to put away and restore.
 	hud.show()
+	_start_new_day()
+
+
+## The night passes at once, without getting into bed.
+func skip_night() -> void:
+	delivery.overnight()
+	_start_new_day()
+
+
+func _start_new_day() -> void:
 	calendar.day += 1
 	woke.emit()
 

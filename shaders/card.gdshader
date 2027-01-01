@@ -96,41 +96,11 @@ float segment(vec2 p, vec2 a, vec2 b) {
 	return length(p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0));
 }
 
-// A writhing, tapering arm from root towards tip. Returns its colour and cover.
-vec4 tentacle(vec2 p, vec2 root, vec2 tip, float width, float curl, float seed) {
-	vec2 along = tip - root;
-	float len = length(along);
-	vec2 dir = along / len;
-	float t = dot(p - root, dir) / len;
-	float wave = sin(t * 8.0 - TIME * 1.7 + seed) * 0.022 * t + curl * t * t * t;
-	float side = dot(p - root, vec2(-dir.y, dir.x)) - wave;
-	float thick = width * pow(clamp(1.0 - t, 0.0, 1.0), 0.8) + 0.002;
-	float d = abs(side) - thick;
-	// It fades in at the root, as if reaching out of the dark.
-	float cover = (1.0 - smoothstep(-0.002, 0.003, d)) * smoothstep(0.0, 0.3, t) * step(t, 1.0);
-	float rim = smoothstep(-thick * 0.55, 0.0, d);
-	vec3 color = mix(vec3(0.012, 0.0, 0.02), vec3(0.3, 0.07, 0.42), rim * 0.75);
-	// Suckers along one side.
-	vec2 sucker = vec2(fract(t * 15.0) - 0.5, (side / thick - 0.35) * 1.5);
-	float ring = 1.0 - smoothstep(0.07, 0.16, abs(length(sucker) - 0.27));
-	color = mix(color, vec3(0.48, 0.2, 0.55), ring * step(t, 0.85) * 0.7);
-	return vec4(color, cover);
-}
+#include "res://shaders/tentacles.gdshaderinc"
 
 void add_layer(inout vec4 under, vec4 over) {
 	under = vec4(mix(under.rgb, over.rgb, over.a / max(over.a + under.a * (1.0 - over.a), 0.0001)),
 			over.a + under.a * (1.0 - over.a));
-}
-
-vec4 tentacles(vec2 p) {
-	vec4 result = vec4(0.0);
-	add_layer(result, tentacle(p, vec2(-0.39, 0.42), vec2(-0.05, 0.08), 0.05, 0.11, 0.0));
-	add_layer(result, tentacle(p, vec2(0.4, 0.3), vec2(0.1, -0.12), 0.046, -0.12, 2.0));
-	add_layer(result, tentacle(p, vec2(-0.4, -0.18), vec2(-0.14, -0.02), 0.032, -0.09, 4.0));
-	add_layer(result, tentacle(p, vec2(0.22, 0.57), vec2(0.02, 0.22), 0.042, 0.1, 1.0));
-	add_layer(result, tentacle(p, vec2(0.39, -0.42), vec2(0.15, -0.3), 0.028, 0.08, 3.0));
-	add_layer(result, tentacle(p, vec2(-0.2, 0.58), vec2(-0.3, 0.2), 0.03, -0.07, 5.0));
-	return result;
 }
 
 // A summoning circle. Returns its lines and the glow around them.
@@ -156,35 +126,118 @@ vec2 sigil(vec2 p) {
 	return vec2(max(1.0 - smoothstep(0.0018, 0.0045, d), runes), exp(-d * 90.0) * step(r, 0.33));
 }
 
-// Black tears from the drake's eye and thin rain, running off the card.
-float mascara(vec2 p) {
-	float ragged = (noise(p * 60.0) - 0.5) * 0.008;
-	float wet = 0.0;
-	const int DRIPS = 7;
-	// x, where it starts, where it ends, width
-	const vec4 drip[DRIPS] = {
-		vec4(-0.14, -0.215, 0.6, 0.011), vec4(-0.112, -0.21, 0.29, 0.007),
-		vec4(-0.245, 0.12, 0.68, 0.008), vec4(0.04, 0.14, 0.57, 0.006),
-		vec4(0.19, 0.1, 0.72, 0.012), vec4(0.27, 0.36, 0.59, 0.006), vec4(-0.04, 0.47, 0.65, 0.009)};
-	for (int i = 0; i < DRIPS; i++) {
-		vec4 d = drip[i];
-		float end = d.z + sin(TIME * 0.35 + float(i) * 2.0) * 0.025;
-		float x = p.x - d.x - sin(p.y * 23.0 + float(i)) * 0.006 - ragged;
-		float along = clamp((p.y - d.y) / (end - d.y), 0.0, 1.0);
-		float width = d.w * mix(1.0, 0.45, sin(along * PI)) + d.w * 0.3 * noise(vec2(p.y * 30.0, float(i)));
-		width *= smoothstep(d.y, d.y + 0.07, p.y);
-		float run = (1.0 - smoothstep(width * 0.6, width, abs(x))) * step(d.y, p.y) * step(p.y, end);
-		float bead = 1.0 - smoothstep(d.w * 1.1, d.w * 1.5, length(vec2(x, (p.y - end) * 0.75)));
-		wet = max(wet, max(run, bead));
+// The eye left clean in the middle of the mascara: its centre and half width.
+const vec2 EYE = vec2(-0.01, -0.19);
+const float HALF_EYE = 0.17;
+
+// A brush stroke from a to b, tapering from one half width to the other.
+float stroke_of(vec2 p, vec2 a, vec2 b, float from, float to, float soft) {
+	vec2 ab = b - a;
+	float h = clamp(dot(p - a, ab) / max(dot(ab, ab), 0.000001), 0.0, 1.0);
+	return 1.0 - smoothstep(-soft, soft, length(p - a - ab * h) - mix(from, to, h));
+}
+
+// Clotted lashes which curl up off the card from the upper lid. p is where the
+// ray from eye meets the card, so each point of a lash is drawn where it would
+// be seen against it. Returns their cover, how high that part stands, and the
+// shadow they drop.
+vec3 lashes(vec2 p, vec3 eye) {
+	vec3 result = vec3(0.0);
+	if (abs(p.x - EYE.x) > 0.34 || abs(p.y - EYE.y) > 0.25) {
+		return result;
 	}
-	// Smudged make-up around the eye.
-	float smudge = 1.0 - smoothstep(0.012, 0.05, length((p - vec2(-0.135, -0.205)) * vec2(1.0, 2.2)) + ragged * 2.0);
-	wet = max(wet, smudge * 0.8);
-	vec2 rain = vec2(p.x * 85.0 + p.y * 2.0, p.y * 7.0 - TIME * 0.25);
-	float column = floor(rain.x);
-	float streak = step(0.8, hash(vec2(column, 5.0))) * smoothstep(0.45, 0.85, noise(vec2(column, rain.y)));
-	streak *= (1.0 - smoothstep(0.08, 0.3, abs(fract(rain.x) - 0.5))) * step(abs(p.x), HALF.x) * step(abs(p.y), 0.56);
-	return max(wet * 0.94, streak * 0.6);
+	const int PIECES_OF = 4;
+	for (int i = 0; i < 17; i++) {
+		float jitter = hash(vec2(float(i), 9.0));
+		float at = -0.84 + float(i) * 0.108 + (jitter - 0.5) * 0.05;
+		float reach = 0.8 + 0.4 * jitter + 0.25 * at;
+		vec3 root = vec3(EYE + vec2(at * HALF_EYE, -0.072 * (1.0 - at * at) - at * 0.02), 0.0);
+		// Out towards the viewer first, then curling up and away.
+		vec3 bend = root + vec3(at * 0.02, -0.004, 0.11) * reach;
+		vec3 tip = root + vec3(at * 0.055 + 0.012, -0.062, 0.14) * reach;
+		vec2 seen = root.xy;
+		vec2 shade = root.xy;
+		float width = 0.0048;
+		for (int piece = 1; piece <= PIECES_OF; piece++) {
+			float t = float(piece) / float(PIECES_OF);
+			vec3 point = mix(mix(root, bend, t), mix(bend, tip, t), t);
+			float nearer = eye.z / (eye.z - point.z);
+			vec2 to = eye.xy + (point.xy - eye.xy) * nearer;
+			// Lit from above, so the shadow falls down into the eye.
+			vec2 shade_to = point.xy + point.z * vec2(0.2, 0.75);
+			float to_width = 0.0048 * pow(1.0 - t, 0.7) * nearer + 0.0004;
+			float cover = stroke_of(p, seen, to, width, to_width, 0.0014);
+			if (cover > result.x) {
+				result.xy = vec2(cover, point.z);
+			}
+			// Fading towards the tip, where it falls furthest from the lash.
+			result.z = max(result.z, stroke_of(p, shade, shade_to, width, to_width, 0.006) * (1.0 - 0.8 * t));
+			seen = to;
+			shade = shade_to;
+			width = to_width;
+		}
+	}
+	return result;
+}
+
+// A wandering black tear, from x and y at its top down to end.
+float tear(vec2 p, vec2 top, float end, float width, float seed) {
+	end += sin(TIME * 0.35 + seed * 2.0) * 0.02;
+	float along = clamp((p.y - top.y) / (end - top.y), 0.0, 1.0);
+	float wander = sin(p.y * 31.0 + seed * 3.0) * 0.008 + (noise(vec2(p.y * 22.0, seed)) - 0.5) * 0.03;
+	float x = p.x - top.x - wander * smoothstep(0.0, 0.3, along) + (noise(p * 90.0) - 0.5) * 0.006;
+	// Broad where it leaves the smear, then thin and uneven.
+	float w = width * mix(2.2, 0.6, smoothstep(0.0, 0.4, along)) * (0.55 + 0.9 * noise(vec2(p.y * 34.0, seed + 7.0)));
+	float run = (1.0 - smoothstep(w * 0.25, w * 1.3, abs(x))) * smoothstep(-0.02, 0.04, p.y - top.y)
+			* (1.0 - smoothstep(end - 0.02, end, p.y));
+	float bead = 1.0 - smoothstep(width * 0.8, width * 1.7, length(vec2(x, (p.y - end) * 0.65)));
+	return max(run * (0.9 - 0.3 * sin(along * PI)), bead * 0.95);
+}
+
+// The make-up left around an eye, and the black tears running from it off the
+// card. The eye itself is only the shape left clean in the middle.
+float mascara(vec2 p) {
+	vec2 q = p - EYE;
+	float u = q.x / HALF_EYE;
+	// The outer corner, on the right, sits higher.
+	float v = q.y + u * 0.02;
+	float open_by = max(1.0 - u * u, 0.0);
+	float upper = -0.072 * open_by;
+	float lower = 0.046 * open_by;
+	float clear = smoothstep(-0.004, 0.012, max(max(upper - v, v - lower), (abs(u) - 1.0) * HALF_EYE));
+	float grain = fbm(p * 38.0);
+	float fine = noise(p * 150.0);
+	vec2 rough = vec2(noise(p * 26.0), noise(p * 26.0 + 17.0)) - 0.5;
+	float span = 1.0 - smoothstep(0.75, 1.25, abs(u - 0.1 + rough.x * 0.5));
+
+	// The lids: heavy above with a flick at the corner, softer below.
+	float on_eye = 1.0 - smoothstep(0.95, 1.08, abs(u));
+	float wet = (1.0 - smoothstep(0.004, 0.012, abs(v - upper) - 0.006 * smoothstep(-1.0, 1.0, u))) * on_eye;
+	wet = max(wet, (1.0 - smoothstep(0.001, 0.008, abs(v - lower - rough.y * 0.006))) * on_eye * 0.85);
+	vec2 e = vec2(q.x, v);
+	wet = max(wet, 1.0 - smoothstep(0.002, 0.009, segment(e, vec2(HALF_EYE * 0.93, -0.008), vec2(HALF_EYE * 1.27, -0.036))));
+
+	// Smoky shadow over the lid, heaviest at the outer corner, and in its crease.
+	float heavy = mix(0.55, 1.0, smoothstep(-0.8, 0.9, u));
+	float above = (v - upper + 0.03 + rough.y * 0.035) / 0.045;
+	float smoke = exp(-above * above) * span * heavy;
+	float crease = (v - upper * 1.25 + 0.058 + rough.y * 0.014) / 0.014;
+	smoke = max(smoke, exp(-crease * crease) * span * 0.65);
+	vec2 corner = (e - vec2(HALF_EYE * 1.02, -0.012) + rough * 0.06) * vec2(1.0, 1.25);
+	smoke = max(smoke, exp(-dot(corner, corner) * 320.0));
+
+	// A blotchy smear below, breaking up as it spreads down the cheek.
+	float below = v - lower + (grain - 0.5) * 0.13 + rough.y * 0.04;
+	float smear = (1.0 - smoothstep(0.015, 0.125, below)) * smoothstep(-0.006, 0.004, v - lower) * span;
+	smear *= (0.4 + 0.85 * smoothstep(0.25, 0.75, grain)) * mix(0.85, 1.1, fine);
+	wet = max(wet, max(smoke * (0.5 + 0.9 * grain), smear) * clear * (0.85 + 0.3 * fine));
+
+	wet = max(wet, tear(p, vec2(-0.085, -0.15), 0.63, 0.008, 1.0));
+	wet = max(wet, tear(p, vec2(0.105, -0.17), 0.31, 0.007, 2.0));
+	wet = max(wet, tear(p, vec2(0.15, -0.2), 0.7, 0.006, 3.0));
+	wet = max(wet, tear(p, vec2(0.01, -0.15), 0.08, 0.005, 4.0));
+	wet = max(wet, tear(p, vec2(-0.13, -0.18), -0.02, 0.005, 5.0));
+	return min(wet, 1.0) * 0.94;
 }
 
 // Finds a point of the card on its texture.
@@ -200,7 +253,10 @@ vec3 front(vec2 local) {
 	float luma = dot(color, vec3(0.299, 0.587, 0.114));
 	// Effects stay off the cream lettering, so it remains crisp.
 	float ink = 1.0 - smoothstep(0.7, 0.9, luma) * (1.0 - smoothstep(0.15, 0.3, saturation));
-	float art = smoothstep(0.1, 0.14, uv.y) * (1.0 - smoothstep(0.62, 0.66, uv.y));
+	// The picture: the window CardFace prints.
+	vec2 window = smoothstep(vec2(0.077, 0.17), vec2(0.089, 0.182), uv)
+			* (1.0 - smoothstep(vec2(0.911, 0.918), vec2(0.923, 0.93), uv));
+	float art = window.x * window.y;
 	float tip = yaw * 2.4 + pitch * 2.0;
 	float phase = dot(uv, vec2(1.0, 0.7)) * 1.6 + tip + TIME * 0.05;
 
@@ -322,6 +378,20 @@ vec3 back(vec2 local, float edge) {
 	return color;
 }
 
+// Deep black now and then stutters and goes out altogether. One when it is dark.
+float blackout() {
+	const float EVERY = 9.0;
+	const float FLICKER = 0.5;
+	const float DARK = 2.0;
+	float cycle = floor(TIME / EVERY);
+	// A different moment of each cycle, so it can't be counted on.
+	float since = mod(TIME, EVERY) - 1.0 - hash(vec2(cycle, 7.0)) * 5.0;
+	if (since < 0.0 || since > FLICKER + DARK) {
+		return 0.0;
+	}
+	return since < FLICKER ? step(0.5, hash(vec2(floor(since * 16.0), cycle))) : 1.0;
+}
+
 void fragment() {
 	vec2 p = (UV - 0.5) * PADDING * FRAME * 2.0;
 	mat3 turn = mat3(vec3(cos(yaw), 0.0, -sin(yaw)), vec3(0.0, 1.0, 0.0), vec3(sin(yaw), 0.0, cos(yaw)));
@@ -356,12 +426,32 @@ void fragment() {
 	vec4 result = vec4(mix(halo_color, color, inside), mix(halo, 1.0, inside) * body);
 	// Some finishes spill past the edges of the card.
 	if (facing >= 0.0) {
+		vec4 arms = vec4(0.0);
+		float arm_height = 0.0;
 		if (finish == 10 || finish == 14) {
-			vec4 arms = tentacles(local);
+			float twice = finish == 14 ? 1.0 : 0.0;
+			vec3 marks = arm_marks(local);
+			result.rgb *= 1.0 - 0.55 * marks.x * inside;
+			result.rgb = mix(result.rgb, vec3(0.006, 0.0, 0.012), marks.y * 0.94 * inside);
+			result.rgb += mix(vec3(0.34, 0.06, 0.5), vec3(0.6, 0.03, 0.2), twice) * marks.z * 0.3 * inside * body;
+			// The same ray, measured from the card.
+			vec3 from = vec3(dot(eye, rotation[0]), dot(eye, rotation[1]), -dot(eye, rotation[2]));
+			vec3 toward = normalize(vec3(dot(ray, rotation[0]), dot(ray, rotation[1]), -dot(ray, rotation[2])));
+			arms = cast_arms(from, toward, max(fwidth(p.x), 0.0005), twice, arm_height);
 			arms.a *= body * border.x * border.y;
-			add_layer(result, arms);
 		} else if (finish == 11) {
 			add_layer(result, vec4(0.015, 0.008, 0.035, mascara(local) * border.x * border.y));
+			vec3 from = vec3(dot(eye, rotation[0]), dot(eye, rotation[1]), -dot(eye, rotation[2]));
+			vec3 lash = lashes(local, from);
+			result.rgb *= 1.0 - 0.5 * lash.z * inside * body;
+			// The higher a lash stands, the more light it catches.
+			vec3 gloss = mix(vec3(0.012, 0.006, 0.028), vec3(0.27, 0.22, 0.4), smoothstep(0.02, 0.17, lash.y));
+			add_layer(result, vec4(gloss, lash.x * body * border.x * border.y));
+		}
+		// Whatever hovers higher covers the rest.
+		bool arms_on_top = finish == 14 && arm_height > SIGIL_HEIGHT;
+		if (!arms_on_top) {
+			add_layer(result, arms);
 		}
 		if (finish == 14) {
 			// Meet the ray with a second plane, parallel to the card, so it
@@ -377,6 +467,16 @@ void fragment() {
 			float cover = max(mark.x * 0.95, mark.y * 0.45) * pulse;
 			add_layer(result, vec4(mix(light, vec3(1.0, 0.85, 0.95), mark.x * 0.35), cover * body * border.x * border.y));
 		}
+		if (arms_on_top) {
+			add_layer(result, arms);
+		}
+	}
+
+	if (finish == 15) {
+		float dark = blackout();
+		result.rgb *= 1.0 - dark;
+		// The glow around it goes out too.
+		result.a *= 1.0 - dark * (1.0 - inside);
 	}
 
 	COLOR = vec4(result.rgb, result.a * COLOR.a);

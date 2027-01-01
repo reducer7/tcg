@@ -3,6 +3,9 @@ extends CanvasLayer
 ## Fades "Monday, Day 1" in and out as each day starts, with the HUD put away
 ## and interaction paused. The player can still walk and look around.
 
+## The screen has been handed back.
+signal finished
+
 const FADE := 1.0
 const HOLD := 2.0
 
@@ -24,9 +27,13 @@ func _ready() -> void:
 
 
 func play() -> void:
+	show_message("%s, Day %d" % [calendar.weekday(), calendar.day])
+
+
+func show_message(message: String) -> void:
 	if _tween:
 		_tween.kill()
-	_text.text = "%s, Day %d" % [calendar.weekday(), calendar.day]
+	_text.text = message
 	_text.modulate.a = 0.0
 	_set_announcing(true)
 	_tween = create_tween()
@@ -41,6 +48,7 @@ func finish() -> void:
 	if _tween:
 		_tween.kill()
 	_set_announcing(false)
+	finished.emit()
 
 
 func _set_announcing(announcing: bool) -> void:

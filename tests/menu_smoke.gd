@@ -85,7 +85,7 @@ func _run() -> void:
 	var desk_card := pickup.card
 	binder.add(desk_card)
 	pickup.free()
-	var drawn := game.draw_pack("B")
+	var drawn := game.draw_pack(Booster.make(load("res://assets/ours/packs/booster_standard.tscn"), "B"))
 	for card in drawn:
 		binder.add(card)
 	var ids := binder.cards.map(func(card: CardData) -> int: return card.id)
@@ -104,7 +104,7 @@ func _run() -> void:
 		_fail("Waking did not save")
 		return
 	var night: Dictionary = saved.market.last_night
-	if night.day != 2 or night.opened != 10:
+	if night.day != 2 or night.opened < 1 or night.opened > CollectorMarket.NPCS.size():
 		_fail("The other collectors did not open their packs overnight")
 		return
 	var shelf_count := shelf.count()
@@ -174,12 +174,18 @@ func _run() -> void:
 
 	await _tap(KEY_ESCAPE)
 	pause = bedroom.get_node("PauseMenu")
+	_button(pause, "Fast sleep").pressed.emit()
+	if pause.visible or paused or SaveGame.read(2).day != 3:
+		_fail("Fast sleep did not move on to a saved new day")
+		return
+	bedroom.get_node("DayAnnouncement").finish()
+	await _tap(KEY_ESCAPE)
 	_button(pause, "Quit to Menu").pressed.emit()
 	_button(pause, "Quit to Menu").pressed.emit()
 	menu = await _change_to("")
 	_button(menu, "New Game").pressed.emit()
 	_button(menu, "Slot 2").pressed.emit()
-	if SaveGame.read(2).day != 2:
+	if SaveGame.read(2).day != 3:
 		_fail("A save was overwritten without asking")
 		return
 	_button(menu, "Overwrite").pressed.emit()

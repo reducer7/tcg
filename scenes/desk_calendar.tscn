@@ -3,10 +3,24 @@
 [ext_resource type="Script" path="res://scripts/desk_calendar.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://assets/lowpoly_props/desk-calendar.glb" id="2_model"]
 
-[node name="DeskCalendar" type="Node3D"]
+[sub_resource type="BoxShape3D" id="CalendarInteraction"]
+size = Vector3(0.42, 0.28, 0.24)
+
+[node name="DeskCalendar" type="Area3D" node_paths=PackedStringArray("inspection_target")]
 script = ExtResource("1_script")
+type = 1
+prompt = "Read calendar"
+fov = 32.0
+inspection_target = NodePath("ReadingView")
 
 [node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="InteractionShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.12, 0.05)
+shape = SubResource("CalendarInteraction")
+
+[node name="ReadingView" type="Marker3D" parent="."]
+position = Vector3(0, 0.14, 0.48)
 
 [node name="Weekday" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.127, 0.0145)
@@ -25,3 +39,12 @@ outline_modulate = Color(0.12, 0.06, 0.16, 1)
 text = "1"
 font_size = 112
 outline_size = 8
+
+[node name="RentReminder" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.028, 0.0145)
+visible = false
+pixel_size = 0.0003
+modulate = Color(0.55, 0.12, 0.12, 1)
+text = "PAY RENT"
+font_size = 48
+outline_size = 4

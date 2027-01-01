@@ -1,18 +1,37 @@
 class_name CollectorMarket
 extends RefCounted
-## The other collectors in the universe. Each night they open boosters from the
+## The other collectors in the universe. Each night they may buy a booster from the
 ## same unopened supply as the player, keep what they want, list the rest and buy
 ## from one another. No card is ever made or destroyed here.
 
-## Collectors are card owners from this number up: Collector A, B and so on.
+## Collectors are card owners from this number up, in NPCS order.
 const FIRST_COLLECTOR := CardUniverse.PLAYER_OWNER + 1
+## The NPCs of CARD_VALUES.md: name, dollars added a day, the percentage chance
+## of saving, and of choosing each price band.
+const NPCS := [
+	["Marty", 10, 10, [65, 25, 8, 2, 0]],
+	["Grimey", 12, 45, [30, 30, 25, 10, 5]],
+	["Specsie", 10, 15, [35, 25, 20, 15, 5]],
+	["Lokso", 60, 20, [20, 30, 30, 15, 5]],
+	["Atticus", 100, 25, [45, 35, 15, 5, 0]],
+	["Verconia", 60, 65, [10, 20, 35, 25, 10]],
+	["Michaelangelo", 20, 5, [75, 20, 5, 0, 0]],
+	["Stix", 120, 60, [10, 15, 25, 30, 20]],
+	["Penny Post", 70, 40, [25, 30, 25, 15, 5]],
+	["Mr. Thirteen", 120, 75, [0, 10, 20, 25, 45]],
+]
+const PRICE_BANDS := ["ABC", "DEF", "GHI", "JK", "LM"]
+const STARTING_CASH := 50
+## NPCs are paid on this many days, then live on what they have.
+const PAY_DAYS := 100
 ## Stand-in prices by rarity, until the market works out what cards are worth.
 const PLACEHOLDER_PRICES: PackedInt32Array = [1, 3, 8, 20, 60, 250, 500, 0]
 ## Sales and pulls at least this rare make the news.
 const NOTEWORTHY := CardUniverse.Rarity.SUPER_ULTRA_RARE
 
-var collectors := 10
-var packs_each := 1
+var collectors := NPCS.size()
+## Each NPC's money, in dollars.
+var cash := PackedInt32Array()
 ## The chance of keeping a new card which is not one of a collector's favourites.
 var keep_chance := 0.4
 ## Listings each collector looks over in a night, and the most they buy.
@@ -44,6 +63,7 @@ static func create(universe_seed: String) -> CollectorMarket:
 		market.tastes.append([
 			market._random.randi_range(0, CardUniverse.SERIES.length() - 1),
 			market._random.randi_range(0, CardData.Finish.size() - 1)])
+		market.cash.append(STARTING_CASH)
 	return market
 
 
@@ -51,6 +71,11 @@ static func from_data(data: Dictionary) -> CollectorMarket:
 	var market := CollectorMarket.new()
 	market.collectors = data.tastes.size()
 	market.tastes = data.tastes
+	if data.has("cash"):
+		market.cash = data.cash
+	else:
+		market.cash.resize(market.collectors)
+		market.cash.fill(STARTING_CASH)
 	market.listings = data.listings
 	market.sales = data.sales
 	market.events = data.events
@@ -60,12 +85,12 @@ static func from_data(data: Dictionary) -> CollectorMarket:
 
 
 func to_data() -> Dictionary:
-	return {tastes = tastes, listings = listings, sales = sales, events = events,
+	return {tastes = tastes, cash = cash, listings = listings, sales = sales, events = events,
 			last_night = last_night, random = _random.state}
 
 
 static func collector_name(card_owner: int) -> String:
-	return "Collector " + char("A".unicode_at(0) + card_owner - FIRST_COLLECTOR)
+	return NPCS[card_owner - FIRST_COLLECTOR][0]
 
 
 func run_night(universe: CardUniverse, day: int) -> void:
@@ -96,18 +121,61 @@ func _collections(universe: CardUniverse) -> Array[Dictionary]:
 
 
 func _open_packs(universe: CardUniverse, day: int, owned: Array[Dictionary]) -> void:
-	for pack in packs_each:
-		for i in collectors:
-			var cards := universe.draw(universe.supply(universe.random_series(_random)), _random)
-			for id in cards:
-				_receive(universe, id, i, day, "Pulled from a booster")
-				universe.discovered[id] = 1
-				_report(universe, id, day, "%s pulled %s" % [collector_name(FIRST_COLLECTOR + i), _title(universe, id)])
-				_keep_or_list(universe, id, i, day, owned[i])
-			if not cards.is_empty():
-				last_night.opened += 1
+	for i in collectors:
+		var series := _shop(universe, i, day)
+		if series.is_empty():
+			continue
+		cash[i] -= PackRules.price(series, PackRules.Type.NPC)
+		for id in universe.draw(universe.supply(series), _random):
+			_receive(universe, id, i, day, "Pulled from a booster")
+			universe.discovered[id] = 1
+			_report(universe, id, day, "%s pulled %s" % [collector_name(FIRST_COLLECTOR + i), _title(universe, id)])
+			_keep_or_list(universe, id, i, day, owned[i])
+		last_night.opened += 1
 	if last_night.opened > 0 and universe.state.find(CardUniverse.State.SUPPLY) < 0:
 		events.append([day, "The last booster has been opened"])
+
+
+## Pays an NPC and gives the series of the one pack they buy tonight, or "".
+func _shop(universe: CardUniverse, collector: int, day: int) -> String:
+	# The first night starts day 2.
+	if day - 1 <= PAY_DAYS:
+		cash[collector] += NPCS[collector][1]
+	if _saves(collector):
+		return ""
+	var weights: Array = NPCS[collector][3]
+	var series := _pick_series(universe, weights, INF)
+	if not series.is_empty() and PackRules.price(series, PackRules.Type.NPC) <= cash[collector]:
+		return series
+	# Out of reach or sold out: settle for one they can afford, or save after all.
+	if _saves(collector):
+		return ""
+	return _pick_series(universe, weights, cash[collector])
+
+
+func _saves(collector: int) -> bool:
+	return _random.randi_range(1, 100) <= NPCS[collector][2]
+
+
+## A price band by the NPC's weights, then a series in it, from those with cards
+## left which cost no more than the budget. "" if there are none.
+func _pick_series(universe: CardUniverse, weights: Array, budget: float) -> String:
+	var bands: Array = []
+	var total := 0
+	for i in PRICE_BANDS.size():
+		var open := Array(PRICE_BANDS[i].split()).filter(func(series: String) -> bool:
+			return universe.has_supply(series) and PackRules.price(series, PackRules.Type.NPC) <= budget)
+		if weights[i] > 0 and not open.is_empty():
+			bands.append([weights[i], open])
+			total += weights[i]
+	if total == 0:
+		return ""
+	var roll := _random.randi_range(1, total)
+	for band: Array in bands:
+		roll -= band[0]
+		if roll <= 0:
+			return band[1][_random.randi_range(0, band[1].size() - 1)]
+	return ""
 
 
 func _receive(universe: CardUniverse, id: int, collector: int, day: int, how: String) -> void:

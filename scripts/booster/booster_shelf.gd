@@ -94,10 +94,11 @@ func _place(pack: Booster, behind: int) -> void:
 		finishes.append(pack.design)
 		slot = finishes.size() - 1
 
-	if not _meshes.has(pack.design):
-		_meshes[pack.design] = bake(pack.design, self)
+	var printed := [pack.design, pack.series]
+	if not _meshes.has(printed):
+		_meshes[printed] = bake(pack.design, self, pack.series)
 	var instance := MeshInstance3D.new()
-	instance.mesh = _meshes[pack.design]
+	instance.mesh = _meshes[printed]
 	# Two slots to a box, filled from +Z, which is the viewer's left.
 	var box := slot / 2 % BOXES
 	var side := 1.0 if slot % 2 == 0 else -1.0
@@ -120,8 +121,9 @@ func count(design: PackedScene = null) -> int:
 
 ## Merges a pack's many foil and crimp nodes into one mesh, a surface per
 ## material, so that a shelf full of them stays cheap to draw.
-static func bake(pack: PackedScene, parent: Node) -> ArrayMesh:
+static func bake(pack: PackedScene, parent: Node, series := "") -> ArrayMesh:
 	var source: Node3D = pack.instantiate()
+	source.set("series", series)
 	parent.add_child(source)
 	var tools := {}
 	for part: MeshInstance3D in source.find_children("*", "MeshInstance3D", false, false):

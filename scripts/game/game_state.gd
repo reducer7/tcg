@@ -5,6 +5,12 @@ extends Node
 ## and each time the player wakes. It must come last in the scene, so that
 ## everything it sets is ready.
 
+const FLOAT_SHADER := preload("res://shaders/float_text.gdshader")
+const TURN_TIME := 0.8
+const GAME_OVER_FADE_DURATION := 4.2
+const EVICTION_STEP_BACK := 0.8
+const EVICTION_STEP_DURATION := 1.0
+
 @export var player: CharacterBody3D
 @export var calendar: DeskCalendar
 @export var wallet: CashLabel
@@ -13,11 +19,19 @@ extends Node
 @export var delivery: Delivery
 @export var door: DoorInteractable
 @export var bed: SleepInteractable
+@export var announcement: DayAnnouncement
+@export var rent_reminder: Label3D
+@export var door_notice: Label3D
 
 ## The seed this playthrough's universe was generated from.
 var universe_seed := ""
 var universe: CardUniverse
 var market: CollectorMarket
+var rent := RentLedger.new()
+## Set on eviction, after which no more days pass.
+var game_over := false
+## Said once the new day has been announced, with the player turned to the door.
+var _door_line := ""
 
 ## Every card and booster pack lying about at the start.
 var _pickups: Array[NodePath] = []
@@ -31,9 +45,10 @@ func _ready() -> void:
 	for node in get_parent().find_children("*", "Area3D", true, false):
 		if node is CardPickup or node is BoosterPickup:
 			_pickups.append(get_parent().get_path_to(node))
-	bed.woke.connect(func() -> void:
-		market.run_night(universe, calendar.day)
-		save())
+	bed.woke.connect(_after_sleep)
+	rent.changed.connect(_sync_rent_visuals)
+	rent.knock.connect(func() -> void: _door_line = "A knock at the door.")
+	announcement.finished.connect(_look_to_door)
 	binder.added.connect(func(card: CardData) -> void:
 		universe.claim(card.id, calendar.day))
 	if SaveGame.pending.is_empty():
@@ -41,6 +56,7 @@ func _ready() -> void:
 	else:
 		apply(SaveGame.pending)
 		SaveGame.pending = {}
+	_sync_rent_visuals()
 
 
 ## A card of the universe, ready to be shown.
@@ -51,6 +67,7 @@ func make_card(id: int) -> CardData:
 	card.card_name = universe.name_of(id)
 	card.finish = universe.finish_of(id) as CardData.Finish
 	card.rarity = universe.rarity_of(id)
+	card.value = universe.floor_value(card.series, universe.rarity_of(id))
 	if not _faces.has(card.card_name):
 		var view := CardFace.make(card.card_name)
 		add_child(view)
@@ -59,10 +76,21 @@ func make_card(id: int) -> CardData:
 	return card
 
 
-## The next booster's cards, which are the player's from now on.
-func draw_pack(series: String) -> Array[CardData]:
+## A booster bought today, its cards already chosen.
+func order_pack(design: PackedScene, series: String) -> Booster:
+	var pack := Booster.make(design, series)
+	pack.cards = universe.reserve_pack(calendar.day, series, PackRules.type_of(design))
+	return pack
+
+
+## A booster's cards, which are the player's from now on.
+func draw_pack(pack: Booster) -> Array[CardData]:
+	var ids := pack.cards
+	if ids.is_empty():
+		ids = universe.open_pack(calendar.day, pack.series, PackRules.type_of(pack.design))
 	var cards: Array[CardData] = []
-	for id in universe.open_pack(calendar.day, series):
+	for id in ids:
+		universe.claim(id, calendar.day, "Pulled from a booster")
 		cards.append(make_card(id))
 	return cards
 
@@ -80,7 +108,7 @@ func _start() -> void:
 			_room_cards[path] = universe.place_in_room(calendar.day)
 	_lay_out_cards()
 	for design in delivery.test_order:
-		delivery.packs_on_order.append(Booster.make(design, universe.random_series()))
+		delivery.packs_on_order.append(order_pack(design, universe.random_series()))
 	save()
 
 
@@ -106,6 +134,7 @@ func capture() -> Dictionary:
 		saved_at = Time.get_datetime_string_from_system(false, true),
 		day = calendar.day,
 		cash = wallet.cash,
+		rent = rent.to_data(),
 		position = player.position,
 		yaw = player.rotation.y,
 		pitch = camera.rotation.x,
@@ -129,6 +158,10 @@ func apply(data: Dictionary) -> void:
 	universe_seed = data.seed
 	calendar.day = data.day
 	wallet.cash = data.cash
+	var rent_data: Dictionary = data.get("rent", {})
+	if not data.has("rent"):
+		rent_data.next_due_day = calendar.day + (7 - calendar.day % 7)
+	rent.load_data(rent_data)
 	player.position = data.position
 	player.rotation.y = data.yaw
 	(player.get_node("Camera3D") as Camera3D).rotation.x = data.pitch
@@ -137,6 +170,10 @@ func apply(data: Dictionary) -> void:
 	universe = CardUniverse.from_data(data.universe)
 	market = CollectorMarket.from_data(data.market)
 	binder.cards.assign(data.cards.map(make_card))
+	var taken := universe.state.find(CardUniverse.State.CONFISCATED)
+	while taken >= 0:
+		binder.missing.append(make_card(taken))
+		taken = universe.state.find(CardUniverse.State.CONFISCATED, taken + 1)
 	_room_cards = data.room_cards
 	for path: NodePath in data.taken:
 		var pickup := get_parent().get_node_or_null(path)
@@ -148,9 +185,191 @@ func apply(data: Dictionary) -> void:
 	delivery.restore(data.parcels.map(_boosters), data.selling_full, data.boxes_outside)
 
 
-## Each pack as [design path, series].
+func pay_rent() -> int:
+	var paid := rent.pay(calendar.day, wallet.cash)
+	if paid > 0:
+		wallet.cash -= paid
+	return paid
+
+
+func _after_sleep() -> void:
+	var eviction_due := rent.advance_day(calendar.day - 1, calendar.day)
+	market.run_night(universe, calendar.day)
+	if eviction_due:
+		_resolve_eviction()
+		return
+	save()
+
+
+func _look_to_door() -> void:
+	if _door_line.is_empty():
+		return
+	var line := _door_line
+	_door_line = ""
+	var manager := announcement.interaction
+	manager.show_dialogue(PackedStringArray([line]))
+
+	var camera: Camera3D = player.get_node("Camera3D")
+	# The door's origin is its hinge; aim at the middle of the closed doorway.
+	var doorway: Vector3 = (door.hinge.get_parent() as Node3D).to_global(
+			door.hinge.position + Vector3(-0.41, 1.2, 0.0))
+	var offset := doorway - camera.global_position
+	var yaw := atan2(-offset.x, -offset.z)
+	var pitch := atan2(offset.y, Vector2(offset.x, offset.z).length())
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(player, "rotation:y",
+			player.rotation.y + angle_difference(player.rotation.y, yaw), TURN_TIME)
+	tween.tween_property(camera, "rotation:x", pitch, TURN_TIME)
+
+
+func _sync_rent_visuals() -> void:
+	if rent_reminder:
+		rent_reminder.text = rent.reminder_text(calendar.day)
+		rent_reminder.visible = not rent_reminder.text.is_empty()
+	if door_notice:
+		door_notice.text = rent.notice_text()
+		door_notice.visible = not door_notice.text.is_empty()
+	door.set_rent_notice(rent.notice_text())
+	calendar.set_rent_markers(
+		rent.rent_paid_on_calendar(calendar.day), rent.stage != RentLedger.Stage.CURRENT)
+
+
+func _resolve_eviction() -> void:
+	var owed := rent.collection_amount()
+	var candidates: Array[CardData] = binder.cards.duplicate()
+	var random := RandomNumberGenerator.new()
+	random.randomize()
+	var selected: Array[CardData] = []
+	var selected_value := 0
+	var cash_taken := mini(wallet.cash, owed)
+	# On a repeat visit, cards alone stand in for cash the player is short of,
+	# if there are enough of them.
+	if rent.landlord_visited and cash_taken < owed:
+		selected = _cards_covering(owed * 100)
+		for card in selected:
+			selected_value += _seizure_value(card)
+		if not selected.is_empty():
+			cash_taken = 0
+	var needed := (owed - cash_taken) * 100
+	while selected_value < needed and not candidates.is_empty():
+		var card: CardData = candidates.pop_at(random.randi_range(0, candidates.size() - 1))
+		selected_value += _seizure_value(card)
+		selected.append(card)
+	if cash_taken * 100 + selected_value >= owed * 100:
+		wallet.cash -= cash_taken
+		for card in selected:
+			binder.cards.erase(card)
+			binder.missing.append(card)
+			universe.state[card.id] = CardUniverse.State.CONFISCATED
+			universe.owner[card.id] = CardUniverse.NOBODY
+			universe.record(card.id, calendar.day, "Confiscated by the landlord")
+		door.set_open(true)
+		_door_line = "You feel a draft - and that something is missing..."
+		rent.reset_after_landlord(calendar.day, _describe_taken(cash_taken, selected))
+		_sync_rent_visuals()
+		save()
+		return
+
+	game_over = true
+	door.set_rent_notice("Eviction")
+	door.set_open(true)
+	player.controls_enabled = false
+	player.position = Vector3(2.1, 0.875, 3.8)
+	player.rotation = Vector3.ZERO
+	(player.get_node("Camera3D") as Camera3D).rotation = Vector3.ZERO
+	var step_back := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	step_back.tween_property(player, "position:z",
+			player.position.z + EVICTION_STEP_BACK, EVICTION_STEP_DURATION)
+	door.slam_shut().tween_callback(_show_game_over)
+
+
+## The landlord's haul, one line for the cash and each kind of card.
+static func _describe_taken(cash: int, cards: Array[CardData]) -> String:
+	var counts := {}
+	for card in cards:
+		counts[card.get_label()] = counts.get(card.get_label(), 0) + 1
+	var labels := counts.keys()
+	labels.sort()
+	var lines := PackedStringArray()
+	if cash > 0:
+		lines.append("$%d cash" % cash)
+	for label: String in labels:
+		lines.append(label if counts[label] == 1 else "%s x%d" % [label, counts[label]])
+	return "\n".join(lines)
+
+
+## What the landlord counts a card as, in cents: its floor value less 20%.
+static func _seizure_value(card: CardData) -> int:
+	@warning_ignore("integer_division")
+	return maxi(card.value, 0) * 4 / 5
+
+
+## Cards covering the amount with little to spare: the dearest are taken until
+## one card can make up the rest, then the cheapest which does. Empty if the
+## whole collection falls short.
+func _cards_covering(cents: int) -> Array[CardData]:
+	var left: Array[CardData] = binder.cards.duplicate()
+	left.sort_custom(func(a: CardData, b: CardData) -> bool: return a.value < b.value)
+	var taken: Array[CardData] = []
+	var short := cents
+	while not left.is_empty():
+		for card in left:
+			if _seizure_value(card) >= short:
+				taken.append(card)
+				return taken
+		var dearest: CardData = left.pop_back()
+		short -= _seizure_value(dearest)
+		taken.append(dearest)
+	taken.clear()
+	return taken
+
+
+func _show_game_over() -> void:
+	player.controls_enabled = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var overlay := CanvasLayer.new()
+	overlay.layer = 20
+	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(overlay)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.0, 0.0, 0.0, 0.0)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(shade)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+
+	var panel := MenuPanel.new()
+	panel.name = "GameOverPanel"
+	center.add_child(panel)
+	panel.hide()
+	var tween := create_tween()
+	tween.tween_property(shade, "color:a", 1.0, GAME_OVER_FADE_DURATION)
+	tween.tween_callback(func() -> void:
+		panel.show()
+		panel.show_screen("Game over")
+		var title := panel.get_child(0).get_child(0) as Label
+		var foil := ShaderMaterial.new()
+		foil.shader = FLOAT_SHADER
+		foil.set_shader_parameter("yaw_amount", 0.04)
+		foil.set_shader_parameter("pitch_amount", 0.08)
+		foil.set_shader_parameter("bob", 1.0)
+		foil.set_shader_parameter("center", title.size / 2.0)
+		title.material = foil
+		title.resized.connect(func() -> void: foil.set_shader_parameter("center", title.size / 2.0))
+		panel.add_text("You were evicted on Day %d." % calendar.day)
+		panel.add_text("Rent paid: $%d\nCards left: %d" % [rent.total_paid, binder.cards.size()])
+		panel.add_button("Back to start screen", func() -> void:
+			SaveGame.slot = 0
+			get_tree().change_scene_to_file("res://scenes/main_menu.tscn")))
+
+
+## Each pack as [design path, series, cards].
 static func _saved(packs: Array) -> Array:
-	return packs.map(func(pack: Booster) -> Array: return [pack.design.resource_path, pack.series])
+	return packs.map(func(pack: Booster) -> Array:
+		return [pack.design.resource_path, pack.series, pack.cards])
 
 
 static func _boosters(saved: Array) -> Array[Booster]:
@@ -158,5 +377,8 @@ static func _boosters(saved: Array) -> Array[Booster]:
 	for entry: Array in saved:
 		# A pack which has since been removed from the game is left out.
 		if ResourceLoader.exists(entry[0]):
-			packs.append(Booster.make(load(entry[0]), entry[1]))
+			var pack := Booster.make(load(entry[0]), entry[1])
+			if entry.size() > 2:
+				pack.cards = entry[2]
+			packs.append(pack)
 	return packs

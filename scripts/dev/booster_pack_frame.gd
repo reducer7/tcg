@@ -3,9 +3,23 @@ extends Node3D
 
 # Marks the children this script creates, so a rebuild never touches any others.
 const GENERATED_META := &"booster_pack_generated"
+const PRINT_LIGHT := Color("f5e6d3")
+const PRINT_DARK := Color("09040e")
+## Height of the middle of each line of print, as a fraction of the pack's.
+const PRINT_AT := 0.25
+## Print wider than this fraction of the foil body is shrunk to fit.
+const PRINT_WIDTH := 0.8
+## How far the print sits above the foil, to stay clear of its curve.
+const PRINT_LIFT := 0.0003
+const PRINT_MAX_EDGE := 0.004
 
 ## Shown to the player. Each finish scene sets its own.
 @export var finish_name := "Blank"
+## Printed on the wrapper along with the finish. Empty prints the finish alone.
+@export var series := "":
+	set(value):
+		series = value
+		_queue_rebuild()
 @export var pack_width := 0.097:
 	set(value):
 		pack_width = value
@@ -143,6 +157,71 @@ func _rebuild() -> void:
 			_build_ridge_mesh(seal_center_y))
 	_add_ridges("BottomCrimp", -seal_center_y, bright_material, shadow_material,
 			_build_ridge_mesh(-seal_center_y))
+	if finish_name != "Blank":
+		_add_print()
+
+
+## The finish above the middle and the series below it, leaving room for artwork.
+func _add_print() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_print_line(surface, finish_name.to_upper().replace(" ", "\n"), 0.0002, pack_height * PRINT_AT)
+	if not series.is_empty():
+		_print_line(surface, "SERIES " + series, 0.00017, -pack_height * PRINT_AT)
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = PRINT_DARK if _foil_colour().get_luminance() > 0.4 else PRINT_LIGHT
+	material.roughness = 0.5
+	var print_mesh := MeshInstance3D.new()
+	print_mesh.name = "Print"
+	print_mesh.mesh = surface.commit()
+	print_mesh.material_override = material
+	_add_generated(print_mesh)
+
+
+func _foil_colour() -> Color:
+	if body_material is BaseMaterial3D:
+		return body_material.albedo_color
+	var shaded := body_material as ShaderMaterial
+	var colour: Variant = shaded.get_shader_parameter("base_color") if shaded else null
+	return colour if colour is Color else Color.BLACK
+
+
+func _print_line(surface: SurfaceTool, text: String, pixel_size: float, y: float) -> void:
+	var source := TextMesh.new()
+	source.text = text
+	source.font_size = 64
+	source.pixel_size = pixel_size
+	source.depth = 0.0
+	var arrays := source.get_mesh_arrays()
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var fit := minf(1.0, body_width * PRINT_WIDTH / source.get_aabb().size.x)
+	var at := Vector3(0.0, y, 0.0)
+	for i in range(0, indices.size(), 3):
+		_add_print_triangle(surface, vertices[indices[i]] * fit + at,
+				vertices[indices[i + 1]] * fit + at, vertices[indices[i + 2]] * fit + at)
+
+
+## Splits a triangle until it is small enough to follow the foil, then lays it on.
+func _add_print_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var longest := maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a)))
+	if longest > PRINT_MAX_EDGE:
+		if longest == a.distance_to(b):
+			_add_print_triangle(surface, a, (a + b) / 2.0, c)
+			_add_print_triangle(surface, (a + b) / 2.0, b, c)
+		elif longest == b.distance_to(c):
+			_add_print_triangle(surface, a, b, (b + c) / 2.0)
+			_add_print_triangle(surface, a, (b + c) / 2.0, c)
+		else:
+			_add_print_triangle(surface, a, b, (c + a) / 2.0)
+			_add_print_triangle(surface, (c + a) / 2.0, b, c)
+		return
+	for point in [a, b, c]:
+		var u := clampf(point.x / body_width + 0.5, 0.0, 1.0)
+		var depth := _face_half_depth(u, point.y, point.y / pack_height + 0.5)
+		surface.set_normal(Vector3.BACK)
+		surface.add_vertex(Vector3(point.x, point.y, depth + PRINT_LIFT))
 
 
 func _build_ridge_mesh(center_y: float) -> ArrayMesh:
