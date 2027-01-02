@@ -63,9 +63,11 @@ The portable Windows editor is installed under
   open, though nothing is stolen yet. The room lights drop to 20% after the
   first blink and come back on waking. **Hide** gets you under the bed, and
   **E** or **Escape** gets you back out.
-- **Computer**: press **E** to sit down at the desktop. Use the mouse (or Tab,
-  the arrows and Enter) to open an app. **Escape** returns to Home and then
-  stands you up, as does the **Stand up** button.
+- **Computer**: press **E** to sit down at **CardOS**. Use the mouse (or Tab,
+  the arrows and Enter) to open an app from its desktop icon or the **CardOS**
+  Start menu. The taskbar shows unread mail, your funds and the day. **Escape**
+  closes the Start menu, then returns to Home, then stands you up; the **Stand
+  up** button does too. The **Garbage bin** is always empty for now.
 - **Card binder**: look at the books on the desk and **left click** (or press
   **E**) to sit down with it. Click a card to take it out, move the mouse to tilt
   it and catch the light, and click it to flip it. Clicking away, **E** or
@@ -122,7 +124,8 @@ The portable Windows editor is installed under
   arrives in the buys box, up to five to a parcel. Open the door and press **E**
   on either box to bring both in.
 - **Selling**: Card - S - Mart buys any card at its floor price. Mark cards in
-  **Sell** on the computer (`SalePanel`, `scripts/interaction/sale_panel.gd`),
+  **Card - S - Mart (Buy/Sell) → Sell** on the computer (`SalePanel`,
+  `scripts/interaction/sale_panel.gd`),
   which sorts by floor price, name or series, or take a card out of the binder.
   **Sell duplicates**, in both places, keeps one of each card and finish. A
   bundle waits in the selling box until it is collected overnight, before the
@@ -136,15 +139,17 @@ The portable Windows editor is installed under
   (`LandlordSheet`, `scripts/landlord_sheet.gd`, laid out as in
   `LANDLORD_NOTES.md`). Both share their paper and print head in
   `scripts/dot_matrix_sheet.gd`. Rent rules are in `RENT.md`.
-- **Card - S - Mart**: **Buy** on the computer sells booster packs by series and
+- **Card - S - Mart**: **Card - S - Mart (Buy/Sell) → Buy** on the computer
+  sells booster packs by series and
   pack type (`PackStore`, `scripts/interaction/pack_store.gd`), delivered the
   next day. Prices, draw rules and days on sale for each type are in
   `CARD_VALUES.md` and `PackRules` (`scripts/cards/pack_rules.gd`). Rare gold
   and Noir are locked until their triggers are designed.
-- **Open market**: **Buy → Open market** (`MarketPanel`,
+- **Open market**: **Market (Buy/Sell)** (`MarketPanel`,
   `scripts/interaction/market_panel.gd`) trades single cards with the other
-  collectors, settled overnight. Rules, personalities and the balance
-  simulation are in `TRADING.md`.
+  collectors, settled overnight. Each card has a price chart (`PriceChart`,
+  `scripts/interaction/price_chart.gd`). Rules, personalities, charts and the
+  balance simulation are in `TRADING.md`.
 - **Orders and Trades**: a computer app (`OrdersPanel`,
   `scripts/interaction/orders_panel.gd`) listing packs on the way and past
   orders. An order can be cancelled only on the day it was made, which refunds
@@ -190,8 +195,11 @@ The portable Windows editor is installed under
   leave render layer 2 out of their cull mask so they do not tint the corridor;
   do the same for any new one.
 - Phase 1 of `COMPUTER_INTERFACE.md` is in: the desktop shell and transition,
-  with placeholder app pages. Its colours and button states are in
-  `scenes/holo_desktop_theme.tres`.
+  with placeholder app pages. The computer now runs CardOS, a full-screen
+  1990s-style desktop: `scripts/interaction/cardos_art.gd` draws its icons,
+  wallpaper and bevels over `scenes/holo_desktop_theme.tres`, and its
+  `DotGothic16` font is under the SIL Open Font License
+  (`assets/fonts/DotGothic16-OFL.txt`).
 - The window looks across a public road and parking lot to a retail complex,
   surrounded by forest, bare trees, and a stream. The visual-only
   exterior is assembled by `scripts/exterior.gd` in `scenes/window_view.tscn`;

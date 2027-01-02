@@ -68,8 +68,8 @@ func _initialize() -> void:
 		return _fail("The player's accepted purchase was not made")
 
 	# Their own card, asked at $1, is taken up; asked absurdly high it is not.
-	market.post_ask(bought, 100000, 33)
-	market.post_ask(mine[0], 1, 33)
+	market.post_ask(universe, bought, 100000, 33)
+	market.post_ask(universe, mine[0], 1, 33)
 	var cheap := universe.combination_of(mine[0])
 	var sold := false
 	for day in range(34, 40):
@@ -98,6 +98,20 @@ func _initialize() -> void:
 			break
 	if not got:
 		return _fail("A generous bid went unanswered")
+
+	# Charts: bids and offers are kept, but only a sale moves the price.
+	var chart := CollectorMarket.create("chart")
+	var floor_price := CollectorMarket.floor_cents(universe, combo)
+	chart.post_bid(universe, combo, 500, 2)
+	chart.post_ask(universe, wanted, 900, 3)
+	if chart.quotes[combo] != [[2, maxi(500, CollectorMarket.least(universe, combo)), true], [3, 900, false]] \
+			or chart.price_line(universe, combo, 3) != PackedInt32Array([floor_price, floor_price, floor_price]):
+		return _fail("Bids and offers were not recorded, or moved the price")
+	chart.sales = [[2, wanted, 0, 1, 7], [2, wanted, 1, 2, 8], [4, wanted, 2, 3, 6]]
+	if chart.price_line(universe, combo, 5) != PackedInt32Array([floor_price, 800, 800, 600, 600]):
+		return _fail("The price did not follow the last sale")
+	if CollectorMarket.from_data(bytes_to_var(var_to_bytes(chart.to_data()))).quotes != chart.quotes:
+		return _fail("Bids and offers were not saved")
 
 	if market.premium(combo, 100) >= market.premium(-1, 100):
 		return _fail("A card never seen did not carry a premium")

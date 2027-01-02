@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CardOS desktop mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* Every colour here is on docs/colour_swatches.svg. Add #menu to the address for the Start menu. */
+@font-face { font-family: Script; src: url("../../assets/fonts/GreatVibes-Regular.ttf"); }
+:root {
+	--night: #09040E; --panel: #160E1C; --button: #251529; --hover: #493052;
+	--border: #72506E; --mauve: #BAA3B8; --cream: #F5E6D3; --amber: #D99A45;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--night); color: var(--cream); font: 16px "DotGothic16", Tahoma, sans-serif; }
+#screen {
+	position: relative; width: 1280px; height: 720px; overflow: hidden;
+	/* dithered wallpaper */
+	background: repeating-conic-gradient(#2B0F3D 0 25%, #251529 0 50%) 0 0 / 4px 4px;
+}
+svg { display: block; shape-rendering: crispEdges; }
+
+.raised, .sunken { border: 2px solid; background: var(--button); }
+.raised { border-color: var(--mauve) var(--night) var(--night) var(--mauve); box-shadow: inset -1px -1px var(--border), inset 1px 1px var(--border); }
+.sunken { border-color: var(--night) var(--mauve) var(--mauve) var(--night); box-shadow: inset 1px 1px var(--night); }
+
+#icons { position: absolute; left: 14px; top: 14px; display: flex; flex-direction: column; gap: 10px; }
+#bin { position: absolute; right: 10px; bottom: 56px; }
+.icon { width: 148px; height: 100px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 3px; text-align: center; }
+.icon span { padding: 0 4px; line-height: 17px; text-shadow: 1px 1px 0 var(--night); border: 1px solid transparent; }
+.icon.selected span { background: var(--hover); border: 1px dotted var(--amber); text-shadow: none; }
+.icon.selected svg { filter: drop-shadow(2px 2px 0 var(--amber)); }
+
+#brand { position: absolute; left: 0; right: 0; top: 140px; display: flex; flex-direction: column; align-items: center; }
+#brand .word { font-size: 68px; font-weight: 600; letter-spacing: 2px; margin-top: 22px; text-shadow: 4px 4px 0 var(--night); }
+#brand .word b { color: var(--amber); font-weight: 600; }
+#brand .sub { color: var(--mauve); letter-spacing: 6px; }
+
+#taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; gap: 6px; padding: 0 5px; border-width: 2px 0 0; }
+.btn { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+#start { font-weight: 600; font-size: 19px; padding: 0 12px 0 8px; }
+#tray { margin-left: auto; height: 34px; display: flex; align-items: center; gap: 18px; padding: 0 12px; background: var(--panel); }
+#mail { position: relative; }
+#mail i { position: absolute; right: -8px; top: -6px; width: 15px; height: 15px; background: var(--amber); color: var(--panel); font: 600 12px/15px "DotGothic16", sans-serif; text-align: center; }
+.funds { color: var(--amber); font-weight: 600; }
+
+#menu { position: absolute; left: 4px; bottom: 46px; width: 324px; display: none; padding: 3px; }
+#strip { width: 40px; background: linear-gradient(#572178, #14002A); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; }
+#strip span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 26px; font-weight: 600; letter-spacing: 2px; }
+#items { flex: 1; padding-left: 3px; }
+.item { height: 44px; white-space: nowrap; display: flex; align-items: center; gap: 12px; padding: 0 10px; }
+.item.on { background: var(--hover); color: #FFF5E6; }
+hr { border: 0; border-top: 1px solid var(--night); border-bottom: 1px solid var(--border); margin: 4px 2px; }
+</style>
+</head>
+<body>
+<div id="screen">
+	<div id="brand"></div>
+	<div id="icons"></div>
+	<div id="bin" class="icon"></div>
+	<div id="menu" class="raised"><div id="strip"><span>CardOS</span></div><div id="items"></div></div>
+	<div id="taskbar" class="raised">
+		<div id="start" class="btn raised"></div>
+		<div id="tray" class="sunken">
+			<div id="mail"></div>
+			<span>Funds <span class="funds">$37</span></span>
+			<span>MON &middot; Day 1</span>
+		</div>
+		<div class="btn raised">Stand up <span style="color:var(--mauve)">[Esc]</span></div>
+	</div>
+</div>
+<script>
+// Pixel icons on a 32 x 32 grid.
+const r = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+const box = (x, y, w, h, fill, edge = "#09040E") => r(x, y, w, h, edge) + r(x + 1, y + 1, w - 2, h - 2, fill);
+const svg = (body, size = 56) => `<svg width="${size}" height="${size}" viewBox="0 0 32 32">${body}</svg>`;
+
+// The logo: a trading card with a script S.
+const logo = (w) => `<svg width="${w}" height="${w * 1.4}" viewBox="0 0 100 140" style="shape-rendering:auto">
+	<rect x="2" y="2" width="96" height="136" rx="9" fill="#F5E6D3" stroke="#09040E" stroke-width="4"/>
+	<rect x="9" y="9" width="82" height="122" rx="4" fill="#572178" stroke="#4CDBE6" stroke-width="3"/>
+	<path d="M50 14 L61 52 L89 38 L69 68 L91 90 L61 86 L52 126 L42 87 L11 98 L32 70 L12 44 L40 54 Z" fill="#9E38D9"/>
+	<text x="47" y="96" text-anchor="middle" font-family="Script" font-size="84" fill="#F5E6D3" stroke="#14002A" stroke-width="6" paint-order="stroke">S</text>
+</svg>`;
+
+const icons = {
+	// shopfront with a striped awning and a card in the window
+	mart: box(4, 12, 24, 18, "#3D1F4C", "#BAA3B8")
+		+ box(2, 3, 28, 10, "#F5E6D3") + [3, 11, 19, 27].map((x, i) => r(x, 4, i === 3 ? 2 : 4, 8, "#D99A45")).join("")
+		+ box(7, 15, 9, 12, "#572178", "#F5E6D3") + r(10, 19, 3, 4, "#9E38D9")
+		+ box(19, 17, 7, 13, "#85542E") + r(20, 23, 1, 2, "#F5E6D3"),
+	market: box(2, 3, 14, 19, "#572178", "#F5E6D3") + box(16, 10, 14, 19, "#1F1C2B", "#4CDBE6")
+		+ r(5, 7, 8, 8, "#9E38D9") + r(19, 14, 8, 8, "#D99A45")
+		+ r(18, 4, 7, 2, "#D99A45") + r(23, 2, 2, 6, "#D99A45") + r(25, 3, 2, 4, "#D99A45")
+		+ r(7, 26, 7, 2, "#4CDBE6") + r(7, 24, 2, 6, "#4CDBE6") + r(5, 25, 2, 4, "#4CDBE6"),
+	mail: box(2, 7, 28, 19, "#F5E6D3") + [0,1,2,3,4,5,6,7,8,9].map(i =>
+		r(3 + Math.floor(i * 1.4), 8 + i, 2, 1, "#72506E") + r(27 - Math.floor(i * 1.4), 8 + i, 2, 1, "#72506E")).join("")
+		+ box(13, 16, 6, 5, "#D99A45"),
+	bills: box(6, 2, 20, 28, "#E6E0C8") + [7, 11, 15].map(y => r(9, y, 10, 1, "#505070") + r(21, y, 2, 1, "#505070")).join("")
+		+ r(9, 20, 14, 1, "#505070") + box(15, 22, 9, 6, "#C74557"),
+	research: box(2, 3, 28, 23, "#160E1C", "#F5E6D3") + r(6, 17, 4, 7, "#9E38D9") + r(12, 14, 4, 10, "#572178")
+		+ r(18, 16, 4, 8, "#9E38D9") + r(24, 9, 4, 15, "#D99A45")
+		+ r(6, 12, 5, 2, "#4CDBE6") + r(11, 9, 5, 2, "#4CDBE6") + r(16, 11, 5, 2, "#4CDBE6") + r(21, 5, 6, 2, "#4CDBE6")
+		+ r(12, 26, 8, 3, "#72506E") + r(8, 29, 16, 2, "#BAA3B8"),
+	orders: box(3, 10, 26, 20, "#85542E") + box(1, 6, 30, 7, "#CC9673") + r(13, 7, 6, 22, "#4C2B17")
+		+ box(21, 20, 6, 6, "#F5E6D3"),
+	stand: box(12, 2, 18, 28, "#3D1F4C", "#BAA3B8") + r(15, 16, 2, 3, "#D99A45")
+		+ r(2, 15, 12, 3, "#D99A45") + r(5, 12, 3, 9, "#D99A45") + r(3, 14, 2, 5, "#D99A45"),
+	bin: box(12, 2, 8, 4, "#BAA3B8") + box(5, 5, 22, 5, "#BAA3B8") + box(7, 10, 18, 21, "#72506E")
+		+ [11, 15, 19].map(x => r(x, 13, 2, 15, "#251529")).join(""),
+};
+
+const apps = [
+	["mart", "Card - S - Mart<br>(Buy/Sell)"],
+	["market", "Market<br>(Buy/Sell)"],
+	["mail", "Messages"],
+	["bills", "Bills"],
+	["research", "Market<br>research"],
+	["orders", "Orders and<br>Trades"],
+];
+document.getElementById("icons").innerHTML = apps.map(([id, name], i) =>
+	`<div class="icon${i === 0 ? " selected" : ""}">${svg(icons[id])}<span>${name}</span></div>`).join("");
+document.getElementById("brand").innerHTML = logo(170)
+	+ `<div class="word">Card<b>OS</b></div><div class="sub">CARD - S - MART</div>`;
+document.getElementById("bin").innerHTML = svg(icons.bin) + "<span>Garbage bin</span>";
+document.getElementById("start").innerHTML = logo(19) + "CardOS";
+document.getElementById("mail").innerHTML = svg(icons.mail, 24) + "<i>1</i>";
+document.getElementById("items").innerHTML = apps.map(([id, name], i) =>
+	`<div class="item${i === 1 ? " on" : ""}">${svg(icons[id], 28)}${name.replace("<br>", " ")}</div>`).join("")
+	+ `<hr><div class="item">${svg(icons.stand, 28)}Stand up...</div>`;
+if (location.hash === "#menu") {
+	document.getElementById("menu").style.display = "flex";
+	document.getElementById("start").classList.replace("raised", "sunken");
+}
+</script>
+</body>
+</html>

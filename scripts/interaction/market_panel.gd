@@ -1,7 +1,10 @@
 class_name MarketPanel
 extends VBoxContainer
 ## The open market: the other collectors' asks and bids, the player's own, and
-## their answers. Nothing changes hands until overnight.
+## their answers. Nothing changes hands until overnight. Any card's price chart
+## can be opened from its row.
+
+signal chart_toggled(open: bool)
 
 const TABS := ["For sale", "Wanted", "Sell a card", "Make a bid", "My offers"]
 
@@ -18,6 +21,11 @@ var _series := 0
 var _type := 0
 var _finish := 0
 var _bid := 0
+## The kind of card whose chart is open, or -1.
+var _charted := -1
+var _chart_view := VBoxContainer.new()
+var _chart_title := Label.new()
+var _chart := PriceChart.new()
 
 
 func _ready() -> void:
@@ -44,6 +52,21 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 10)
 	_scroll.add_child(_list)
 	add_child(_scroll)
+
+	_chart_view.name = "ChartView"
+	_chart_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chart_view.add_theme_constant_override("separation", 10)
+	var heading := HBoxContainer.new()
+	heading.name = "Heading"
+	heading.add_theme_constant_override("separation", 16)
+	_button(heading, "Close chart", close_chart)
+	_chart_title.name = "Title"
+	heading.add_child(_chart_title)
+	_chart_view.add_child(heading)
+	_chart.name = "Chart"
+	_chart_view.add_child(_chart)
+	_chart_view.hide()
+	add_child(_chart_view)
 
 	_summary.name = "Summary"
 	_summary.theme_type_variation = &"Notice"
@@ -72,9 +95,33 @@ func refresh() -> void:
 	_summary.text = "Deals are settled overnight." + ("" if committed == 0
 			else "  $%d set aside for tonight's purchases." % committed)
 	_scroll.set_deferred("scroll_vertical", scrolled)
+	if _charted >= 0:
+		_chart.show_card(game.universe, game.market, _charted, game.calendar.day)
+
+
+func open_chart(combo: int) -> void:
+	_charted = combo
+	_chart_title.text = CollectorMarket.combo_title(combo)
+	_scroll.hide()
+	_chart_view.show()
+	_chart.show_card(game.universe, game.market, combo, game.calendar.day)
+	(_chart_view.get_node("Heading/Close chart") as Button).grab_focus()
+	chart_toggled.emit(true)
+
+
+## Returns false if no chart was open.
+func close_chart() -> bool:
+	if _charted < 0:
+		return false
+	_charted = -1
+	_chart_view.hide()
+	_scroll.show()
+	chart_toggled.emit(false)
+	return true
 
 
 func _show_tab(tab: int) -> void:
+	close_chart()
 	_tab = tab
 	_scroll.scroll_vertical = 0
 	refresh()
@@ -89,7 +136,7 @@ func _add_asks() -> void:
 	for ask: Dictionary in asks:
 		var combo := game.universe.combination_of(ask.card)
 		var row := _row("%s\n%s is asking $%d  -  guide $%d" % [CollectorMarket.combo_title(combo),
-				CollectorMarket.collector_name(ask.who), ask.price, _guide(combo)])
+				CollectorMarket.collector_name(ask.who), ask.price, _guide(combo)], combo)
 		_buy_button(row, ask, ask.price)
 	if asks.is_empty():
 		_add_note("Nothing is for sale. Check back tomorrow.")
@@ -104,7 +151,7 @@ func _add_bids() -> void:
 		return [_spare_copy(a) < 0, -a.price, a.ref] < [_spare_copy(b) < 0, -b.price, b.ref])
 	for bid: Dictionary in bids:
 		var row := _row("%s\n%s offers $%d  -  guide $%d" % [CollectorMarket.combo_title(bid.combo),
-				CollectorMarket.collector_name(bid.who), bid.price, _guide(bid.combo)])
+				CollectorMarket.collector_name(bid.who), bid.price, _guide(bid.combo)], bid.combo)
 		var card := _spare_copy(bid)
 		if bid.accepted:
 			_button(row, "Undo", _accept.bind(bid.ref, false, -1))
@@ -124,8 +171,9 @@ func _add_cards() -> void:
 		var second := _guide(game.universe.combination_of(b.id))
 		return [-first, a.card_name, a.finish, a.id] < [-second, b.card_name, b.finish, b.id])
 	for card: CardData in cards:
-		var guide := _guide(game.universe.combination_of(card.id))
-		var row := _row("%s %s\nGuide $%d" % [card.card_name, card.get_finish_name(), guide])
+		var combo := game.universe.combination_of(card.id)
+		var guide := _guide(combo)
+		var row := _row("%s %s\nGuide $%d" % [card.card_name, card.get_finish_name(), guide], combo)
 		var listed := _own_ask(card.id)
 		if not listed.is_empty():
 			_status(row, "Listed at $%d" % listed.price)
@@ -136,7 +184,7 @@ func _add_cards() -> void:
 				_prices[card.id] = maxi(1, price + step)
 				refresh(), [-10, -1, 1, 10])
 			_button(row, "List", func() -> void:
-				game.market.post_ask(card.id, price, game.calendar.day)
+				game.market.post_ask(game.universe, card.id, price, game.calendar.day)
 				_prices.erase(card.id)
 				refresh())
 	if cards.is_empty():
@@ -174,6 +222,7 @@ func _add_bid_form() -> void:
 		_bid = 0
 		(get_node("Tabs").get_child(4) as Button).button_pressed = true
 		_show_tab(4))
+	_button(row, "Chart", open_chart.bind(combo))
 	_list.add_child(row)
 
 
@@ -184,7 +233,7 @@ func _add_offers() -> void:
 		var who := CollectorMarket.collector_name(counter.who)
 		var offer := "%s will pay $%d for your card" if counter.selling else "%s will sell it for $%d"
 		var row := _row("%s  -  counter offer, today only\n%s" % [
-				CollectorMarket.combo_title(combo), offer % [who, counter.price]])
+				CollectorMarket.combo_title(combo), offer % [who, counter.price]], combo)
 		if counter.selling:
 			if counter.accepted:
 				_button(row, "Undo", _accept.bind(counter.ref, false, -1))
@@ -194,13 +243,14 @@ func _add_offers() -> void:
 			_buy_button(row, counter, counter.price)
 	for ask: Dictionary in game.market.asks:
 		if ask.who == CardUniverse.PLAYER_OWNER:
+			var combo := game.universe.combination_of(ask.card)
 			var row := _row("%s\nYou are asking $%d" % [
-					CollectorMarket.combo_title(game.universe.combination_of(ask.card)), ask.price])
+					CollectorMarket.combo_title(combo), ask.price], combo)
 			_button(row, "Withdraw", _withdraw.bind(ask.ref))
 	for bid: Dictionary in game.market.bids:
 		if bid.who == CardUniverse.PLAYER_OWNER:
 			var row := _row("%s\nYou are bidding $%d" % [
-					CollectorMarket.combo_title(bid.combo), bid.price])
+					CollectorMarket.combo_title(bid.combo), bid.price], bid.combo)
 			_button(row, "Withdraw", _withdraw.bind(bid.ref))
 	if _list.get_child_count() == 0:
 		_add_note("You have no offers open.")
@@ -262,7 +312,8 @@ func _guide(combo: int) -> int:
 	return game.market.guide(game.universe, combo, game.calendar.day)
 
 
-func _row(text: String) -> HBoxContainer:
+## A listing of a card, with the button for its chart.
+func _row(text: String, combo: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	var label := Label.new()
@@ -270,6 +321,7 @@ func _row(text: String) -> HBoxContainer:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
+	_button(row, "Chart", open_chart.bind(combo))
 	_list.add_child(row)
 	return row
 

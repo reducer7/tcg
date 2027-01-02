@@ -77,6 +77,9 @@ var bids: Array = []
 var counters: Array = []
 ## [day, card ID, seller, buyer, price] for every sale.
 var sales: Array = []
+## Combination to every bid and offer made for it, as [day, price, is a bid].
+## Kept for the price charts after the offer itself has gone.
+var quotes := {}
 ## [day, what happened] for the news.
 var events: Array = []
 ## Totals for the latest night: day, opened, listed, sold and expired.
@@ -123,6 +126,7 @@ static func from_data(data: Dictionary) -> CollectorMarket:
 		for i in market.collectors:
 			market.cash.append((dollars[i] if i < dollars.size() else STARTING_CASH) * 100)
 	market.sales = data.sales
+	market.quotes = data.get("quotes", {})
 	market.events = data.events
 	market.last_night = data.last_night
 	market._random.state = data.random
@@ -132,7 +136,7 @@ static func from_data(data: Dictionary) -> CollectorMarket:
 func to_data() -> Dictionary:
 	return {tastes = tastes, cash = cash, asks = asks, bids = bids, counters = counters,
 			seen = seen, known = known, bust = bust, next_ref = _next_ref, sales = sales,
-			events = events, last_night = last_night, random = _random.state}
+			events = events, last_night = last_night, random = _random.state, quotes = quotes}
 
 
 static func collector_name(card_owner: int) -> String:
@@ -180,11 +184,34 @@ func guide(universe: CardUniverse, combo: int, day: int) -> int:
 	return maxi(least(universe, combo), roundi(_value(universe, combo, day) / 100.0))
 
 
+## Every sale of a kind of card, oldest first, as [day, price].
+func sales_of(universe: CardUniverse, combo: int) -> Array:
+	return sales.filter(func(sale: Array) -> bool:
+		return universe.combination_of(sale[1]) == combo).map(
+			func(sale: Array) -> Array: return [sale[0], sale[4]])
+
+
+## A chart's price in cents for each day from the first to today: the last sale
+## up to then, or the floor until there is one. Bids and offers never move it.
+func price_line(universe: CardUniverse, combo: int, today: int) -> PackedInt32Array:
+	var line := PackedInt32Array()
+	var price := floor_cents(universe, combo)
+	var history := sales_of(universe, combo)
+	var next := 0
+	for day in range(1, today + 1):
+		while next < history.size() and history[next][0] <= day:
+			price = history[next][1] * 100
+			next += 1
+		line.append(price)
+	return line
+
+
 ## Puts one of the player's cards up for sale, replacing any offer of it.
-func post_ask(card: int, price: int, day: int) -> void:
+func post_ask(universe: CardUniverse, card: int, price: int, day: int) -> void:
 	asks = asks.filter(func(ask: Dictionary) -> bool: return ask.card != card)
 	_add(asks, {who = CardUniverse.PLAYER_OWNER, card = card, price = maxi(1, price), min = 0,
 			day = day})
+	_quote(universe.combination_of(card), day, asks.back().price, false)
 
 
 ## Says the player wants a card, replacing any earlier bid for its kind.
@@ -193,6 +220,7 @@ func post_bid(universe: CardUniverse, combo: int, price: int, day: int) -> void:
 		return bid.who != CardUniverse.PLAYER_OWNER or bid.combo != combo)
 	_add(bids, {who = CardUniverse.PLAYER_OWNER, combo = combo,
 			price = maxi(least(universe, combo), price), max = 0, day = day})
+	_quote(combo, day, bids.back().price, true)
 
 
 ## Takes back one of the player's offers.
@@ -239,6 +267,10 @@ func _add(list: Array, offer: Dictionary) -> void:
 	offer.accepted = false
 	_next_ref += 1
 	list.append(offer)
+
+
+func _quote(combo: int, day: int, price: int, is_bid: bool) -> void:
+	quotes.get_or_add(combo, []).append([day, price, is_bid])
 
 
 func _holdings(universe: CardUniverse) -> Array[Dictionary]:
@@ -555,6 +587,7 @@ func _answer_player(universe: CardUniverse, day: int) -> void:
 			if lowball >= least(universe, combo):
 				_add(counters, {who = FIRST_COLLECTOR + buyer, card = ask.card, selling = true,
 						price = lowball})
+				_quote(combo, day, lowball, true)
 
 	for bid: Dictionary in bids.duplicate():
 		if bid.who != CardUniverse.PLAYER_OWNER:
@@ -575,6 +608,7 @@ func _answer_player(universe: CardUniverse, day: int) -> void:
 		elif bid.price >= best * 0.5:
 			_add(counters, {who = seller, card = card, selling = false,
 					price = maxi(bid.price + 1, ceili(best * _random.randf_range(1.0, 1.4)))})
+			_quote(bid.combo, day, counters.back().price, false)
 
 
 ## Each NPC puts spare cards on the market, or sells them to Card - S - Mart.
@@ -640,6 +674,7 @@ func _list(universe: CardUniverse, card: int, collector: int, fewest: int, day: 
 		ask = fewest
 	_add(asks, {who = FIRST_COLLECTOR + collector, card = card, price = maxi(fewest, ceili(ask)),
 			min = fewest, day = day})
+	_quote(universe.combination_of(card), day, asks.back().price, false)
 	universe.state[card] = CardUniverse.State.LISTED
 	known[card] = FIRST_COLLECTOR + collector
 	seen[universe.combination_of(card)] = day
@@ -671,6 +706,7 @@ func _post_bids(universe: CardUniverse, day: int) -> void:
 			var opening := maxi(least(universe, combo), floori(most * _random.randf_range(0.4, 0.8)))
 			_add(bids, {who = FIRST_COLLECTOR + i, combo = combo, price = opening, max = most,
 					day = day})
+			_quote(combo, day, opening, true)
 			mine[combo] = true
 			wanted -= 1
 

@@ -1,6 +1,6 @@
 class_name ComputerUI
 extends CanvasLayer
-## The desktop, which grows out of the monitor while the player is seated.
+## CardOS, the desktop which grows out of the monitor while the player is seated.
 
 signal stand_up_requested
 
@@ -11,34 +11,44 @@ signal stand_up_requested
 
 const OPEN_TIME := 0.4
 const CLOSE_TIME := 0.3
-## Leaves the bedroom showing around the desktop.
-const MARGIN := Vector2(56.0, 36.0)
 const DESCRIPTIONS := {
-	"Buy": "Where would you like to shop?",
-	"Sell": "Card - S - Mart buys any card at its floor price.",
+	"Mart": "Card - S - Mart sells booster packs, and buys any card at its floor price.",
+	"Market": "",
 	"Messages": "Read contacts and notifications.",
 	"Bills": "Review and pay rent.",
 	"Research": "",
 	"Orders": "",
+	"Bin": "The garbage bin is empty.",
 }
 ## The most news and sales the research app lists.
 const REPORT_LINES := 8
 
+@onready var _desktop: Control = $Desktop
 @onready var _backdrop: Control = $Desktop/Backdrop
 @onready var _frame: Control = $Desktop/Frame
 @onready var _blocker: Control = $Desktop/Blocker
-@onready var _funds: Label = $Desktop/Frame/Workspace/Lines/Header/Funds
-@onready var _stand_up: Button = $Desktop/Frame/Workspace/Lines/Header/StandUp
+@onready var _workspace: Control = $Desktop/Frame/Workspace
+@onready var _wallpaper: TextureRect = $Desktop/Frame/Workspace/Wallpaper
 @onready var _home: Control = $Desktop/Frame/Workspace/Lines/Home
 @onready var _apps: Control = $Desktop/Frame/Workspace/Lines/Home/Apps
 @onready var _app: Control = $Desktop/Frame/Workspace/Lines/App
-@onready var _back: Button = $Desktop/Frame/Workspace/Lines/App/Bar/Back
-@onready var _heading: Label = $Desktop/Frame/Workspace/Lines/App/Bar/Heading
-@onready var _body: Control = $Desktop/Frame/Workspace/Lines/App/Body
-@onready var _description: Label = $Desktop/Frame/Workspace/Lines/App/Body/Description
-@onready var _report: ScrollContainer = $Desktop/Frame/Workspace/Lines/App/Report
-@onready var _report_text: Label = $Desktop/Frame/Workspace/Lines/App/Report/Text
-@onready var _footer: Label = $Desktop/Frame/Workspace/Lines/Footer
+@onready var _back: Button = $Desktop/Frame/Workspace/Lines/App/Lines/Bar/Back
+@onready var _heading: Label = $Desktop/Frame/Workspace/Lines/App/Lines/Bar/Heading
+@onready var _body: Control = $Desktop/Frame/Workspace/Lines/App/Lines/Body
+@onready var _description: Label = $Desktop/Frame/Workspace/Lines/App/Lines/Body/Description
+@onready var _report: ScrollContainer = $Desktop/Frame/Workspace/Lines/App/Lines/Report
+@onready var _report_text: Label = $Desktop/Frame/Workspace/Lines/App/Lines/Report/Text
+@onready var _footer: Label = $Desktop/Frame/Workspace/Lines/App/Lines/Footer
+@onready var _taskbar: Control = $Desktop/Frame/Workspace/Lines/Taskbar
+@onready var _start: Button = $Desktop/Frame/Workspace/Lines/Taskbar/Items/Start
+@onready var _mail: Button = $Desktop/Frame/Workspace/Lines/Taskbar/Items/Tray/Row/Mail
+@onready var _funds: Label = $Desktop/Frame/Workspace/Lines/Taskbar/Items/Tray/Row/Funds
+@onready var _date: Label = $Desktop/Frame/Workspace/Lines/Taskbar/Items/Tray/Row/Date
+@onready var _stand_up: Button = $Desktop/Frame/Workspace/Lines/Taskbar/Items/StandUp
+## The Start menu and whatever catches the clicks which close it.
+var _overlay := Control.new()
+var _menu := PanelContainer.new()
+var _menu_items := VBoxContainer.new()
 var _rent_panel := VBoxContainer.new()
 var _rent_summary := Label.new()
 var _rent_payment := Button.new()
@@ -47,8 +57,9 @@ var _rent_feedback := Label.new()
 var _messages_panel := ScrollContainer.new()
 var _messages_list := VBoxContainer.new()
 var _messages_bubble: PanelContainer
-## Where to buy from, and Card - S - Mart's shop.
-var _sellers := HBoxContainer.new()
+var _mail_bubble: PanelContainer
+## Whether to buy from Card - S - Mart or sell to it.
+var _mart_choices := HBoxContainer.new()
 var _store: PackStore
 var _market: MarketPanel
 var _orders: OrdersPanel
@@ -68,8 +79,14 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	_desktop.theme = CardOSArt.theme(_desktop.theme)
 	for app: Button in _apps.get_children():
+		_add_icon(app)
 		app.pressed.connect(_show_app.bind(app))
+	_build_wallpaper()
+	_build_start_menu()
+	_mail.icon = CardOSArt.icon("Messages")
+	_mail.pressed.connect(func() -> void: _show_app(_apps.get_node("Messages")))
 	_back.pressed.connect(_step_back)
 	_stand_up.pressed.connect(stand_up_requested.emit)
 	get_viewport().size_changed.connect(_layout)
@@ -77,14 +94,147 @@ func _ready() -> void:
 	if game:
 		game.rent.changed.connect(_refresh_account)
 		_build_account_apps()
-		_build_sellers()
+		_build_mart_choices()
 	_show_funds()
 	hide()
+
+
+## The picture above a desktop icon's label.
+static func _add_icon(app: Button) -> void:
+	var picture := TextureRect.new()
+	picture.name = "Picture"
+	picture.texture = CardOSArt.icon(app.name, 2)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	app.add_child(picture)
+	picture.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 1)
+
+
+## The tiled wallpaper, with the logo and name in the middle of the desktop.
+func _build_wallpaper() -> void:
+	_wallpaper.texture = CardOSArt.wallpaper()
+	_wallpaper.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+
+	var brand := VBoxContainer.new()
+	brand.name = "Brand"
+	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brand.alignment = BoxContainer.ALIGNMENT_CENTER
+	brand.add_theme_constant_override("separation", 8)
+	var logo := CardOSLogo.new()
+	logo.custom_minimum_size = Vector2(170, 238)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	brand.add_child(logo)
+	var word := HBoxContainer.new()
+	word.alignment = BoxContainer.ALIGNMENT_CENTER
+	word.add_theme_constant_override("separation", 0)
+	for part in [["Card", CardOSArt.CREAM], ["OS", CardOSArt.AMBER]]:
+		var label := Label.new()
+		label.text = part[0]
+		label.add_theme_font_size_override("font_size", 72)
+		label.add_theme_color_override("font_color", part[1])
+		label.add_theme_color_override("font_shadow_color", CardOSArt.NIGHT)
+		label.add_theme_constant_override("shadow_offset_x", 4)
+		label.add_theme_constant_override("shadow_offset_y", 4)
+		word.add_child(label)
+	brand.add_child(word)
+	var shop := Label.new()
+	shop.text = "CARD - S - MART"
+	shop.theme_type_variation = &"Muted"
+	shop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	brand.add_child(shop)
+	_home.add_child(brand)
+	_home.move_child(brand, 0)
+	brand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _build_start_menu() -> void:
+	_overlay.name = "Overlay"
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_workspace.add_child(_overlay)
+
+	# Anywhere above the taskbar closes the menu.
+	var catcher := Control.new()
+	catcher.name = "Catcher"
+	_overlay.add_child(catcher)
+	catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	catcher.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			_close_menu())
+
+	_menu.name = "StartMenu"
+	_menu.theme_type_variation = &"MenuFrame"
+	var columns := HBoxContainer.new()
+	columns.name = "Columns"
+	var strip := Control.new()
+	strip.custom_minimum_size.x = 38.0
+	var fade := CardOSArt.gradient(true)
+	strip.draw.connect(func() -> void:
+		strip.draw_style_box(fade, Rect2(Vector2.ZERO, strip.size))
+		strip.draw_set_transform(Vector2(28.0, strip.size.y - 10.0), -PI / 2.0)
+		strip.draw_string(CardOSArt.FONT, Vector2.ZERO, "CardOS", HORIZONTAL_ALIGNMENT_LEFT,
+				-1, 26, CardOSArt.CREAM))
+	columns.add_child(strip)
+	_menu_items.name = "Items"
+	_menu_items.add_theme_constant_override("separation", 2)
+	columns.add_child(_menu_items)
+	_menu.add_child(columns)
+
+	for app: Button in _apps.get_children():
+		if app.name == &"Bin":
+			continue
+		_add_menu_item(app.name, app.text.replace("\n", " "), _show_app.bind(app))
+	var line := ColorRect.new()
+	line.color = CardOSArt.BORDER
+	line.custom_minimum_size.y = 2.0
+	_menu_items.add_child(line)
+	_add_menu_item("StandUp", "Stand up...", stand_up_requested.emit)
+
+	_overlay.add_child(_menu)
+	_menu.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_menu.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_overlay.hide()
+	_start.pressed.connect(_toggle_menu)
+
+
+func _add_menu_item(id: String, text: String, chosen: Callable) -> void:
+	var item := Button.new()
+	item.name = id
+	item.text = text
+	item.icon = CardOSArt.icon(id)
+	item.theme_type_variation = &"MenuItem"
+	item.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	item.pressed.connect(func() -> void:
+		_close_menu()
+		chosen.call())
+	_menu_items.add_child(item)
+
+
+func _toggle_menu() -> void:
+	if _overlay.visible:
+		_close_menu()
+		_focus()
+		return
+	_menu.offset_left = 4.0
+	_menu.offset_bottom = -_taskbar.size.y
+	_menu.offset_top = _menu.offset_bottom
+	_overlay.get_node("Catcher").offset_bottom = -_taskbar.size.y
+	_overlay.show()
+	(_menu_items.get_child(0) as Button).grab_focus()
+
+
+func _close_menu() -> void:
+	_overlay.hide()
 
 
 func _show_funds() -> void:
 	_funds.text = "Funds: " + wallet.text
 	_refresh_account()
+
+
+func _show_date() -> void:
+	if game:
+		var day := game.calendar.day
+		var weekday := DeskCalendar.WEEKDAYS[(day - 1) % DeskCalendar.WEEKDAYS.size()]
+		_date.text = "%s - Day %d" % [weekday.left(3).to_upper(), day]
 
 
 func _build_account_apps() -> void:
@@ -100,6 +250,13 @@ func _build_account_apps() -> void:
 	_rent_plea.pressed.connect(func() -> void: game.rent.plead())
 	_rent_panel.add_child(_rent_plea)
 	_messages_bubble = _add_bubble(_apps.get_node("Messages"))
+	# On the corner of the envelope rather than of the wider icon.
+	_messages_bubble.offset_left = -34.0
+	_messages_bubble.offset_right = -34.0
+	_mail_bubble = _add_bubble(_mail)
+	var count: Label = _mail_bubble.get_node("Count")
+	count.custom_minimum_size = Vector2(16, 16)
+	count.add_theme_font_size_override("font_size", 12)
 	_rent_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rent_panel.add_child(_rent_feedback)
 	_rent_panel.hide()
@@ -114,20 +271,20 @@ func _build_account_apps() -> void:
 	_body.add_child(_messages_panel)
 
 
-func _build_sellers() -> void:
-	_sellers.name = "Sellers"
-	_sellers.alignment = BoxContainer.ALIGNMENT_CENTER
-	_sellers.add_theme_constant_override("separation", 16)
-	for seller in [["Mart", "Card - S - Mart", _show_store], ["Market", "Open market", _show_market]]:
+func _build_mart_choices() -> void:
+	_mart_choices.name = "MartChoices"
+	_mart_choices.alignment = BoxContainer.ALIGNMENT_CENTER
+	_mart_choices.add_theme_constant_override("separation", 16)
+	for choice in [["Buy", _show_store], ["Sell", _show_sales]]:
 		var button := Button.new()
-		button.name = seller[0]
-		button.text = seller[1]
+		button.name = choice[0]
+		button.text = choice[0]
 		button.theme_type_variation = &"AppButton"
 		button.custom_minimum_size = Vector2(320, 160)
-		button.pressed.connect(seller[2])
-		_sellers.add_child(button)
-	_sellers.hide()
-	_body.add_child(_sellers)
+		button.pressed.connect(choice[1])
+		_mart_choices.add_child(button)
+	_mart_choices.hide()
+	_body.add_child(_mart_choices)
 
 
 ## Built on first use, as the shelf whose wrappers it sells must be ready.
@@ -137,12 +294,27 @@ func _show_store() -> void:
 		_store.game = game
 		_store.wallet = wallet
 		_body.add_child(_store)
-	_sellers.hide()
+	_mart_choices.hide()
 	_description.hide()
 	_store.show()
 	_store.show_series(_store.series)
-	_heading.text = "Buy - Card - S - Mart"
-	_footer.text = "[Esc] Back to Buy"
+	_heading.text = "Card - S - Mart - Buy"
+	_footer.text = "[Esc] Back to Card - S - Mart"
+	_focus()
+
+
+func _show_sales() -> void:
+	if not _sales:
+		_sales = SalePanel.new()
+		_sales.game = game
+		_body.add_child(_sales)
+	else:
+		_sales.refresh()
+	_mart_choices.hide()
+	_description.hide()
+	_sales.show()
+	_heading.text = "Card - S - Mart - Sell"
+	_footer.text = "[Esc] Back to Card - S - Mart"
 	_focus()
 
 
@@ -150,14 +322,14 @@ func _show_market() -> void:
 	if not _market:
 		_market = MarketPanel.new()
 		_market.game = game
+		_market.chart_toggled.connect(func(open: bool) -> void:
+			_footer.text = "[Esc] Close chart" if open else "[Esc] Back to Home")
 		_body.add_child(_market)
 	else:
+		_market.close_chart()
 		_market.refresh()
-	_sellers.hide()
 	_description.hide()
 	_market.show()
-	_heading.text = "Buy - Open market"
-	_footer.text = "[Esc] Back to Buy"
 	_focus()
 
 
@@ -198,6 +370,7 @@ func _refresh_account() -> void:
 
 func _refresh_messages() -> void:
 	_set_bubble(_messages_bubble, game.rent.unread_count())
+	_set_bubble(_mail_bubble, game.rent.unread_count())
 	for child in _messages_list.get_children():
 		_messages_list.remove_child(child)
 		child.queue_free()
@@ -272,6 +445,7 @@ func open(camera: Camera3D, screen: Node3D) -> void:
 	_screen = screen
 	_current = _apps.get_child(0)
 	_blocker.show()
+	_show_date()
 	_show_home()
 	_progress = 0.0
 	show()
@@ -291,19 +465,30 @@ func close() -> float:
 	return duration
 
 
-## Steps back out of an app. Returns false if there is nowhere to go but out.
+## Closes the Start menu or steps back out of an app. Returns false if there is
+## nowhere to go but out.
 func go_back() -> bool:
-	if _blocker.visible or not _app.visible:
+	if _blocker.visible:
+		return false
+	if _overlay.visible:
+		_close_menu()
+		_focus()
+		return true
+	if not _app.visible:
 		return false
 	_step_back()
 	return true
 
 
-## Out of a sender's messages to the list of senders, out of the shop or market to
-## the choice of sellers, and otherwise home.
+## Out of a price chart to the market, out of a sender's messages to the list of
+## senders, out of Card - S - Mart's buying or selling to that choice, and
+## otherwise home.
 func _step_back() -> void:
+	if _market and _market.visible and _market.close_chart():
+		_focus()
+		return
 	if _sender.is_empty() and not (_store and _store.visible) \
-			and not (_market and _market.visible):
+			and not (_sales and _sales.visible):
 		_show_home()
 	else:
 		_show_app(_current)
@@ -319,38 +504,35 @@ func _grow(to: float, duration: float) -> Tween:
 
 func _show_home() -> void:
 	_sender = ""
+	_close_menu()
 	_app.hide()
 	_home.show()
-	_footer.text = "[Esc] Stand up"
+	_stand_up.text = "Stand up [Esc]"
 	_focus()
 
 
 func _show_app(app: Button) -> void:
 	_current = app
 	_sender = ""
-	_heading.text = app.text
+	_heading.text = app.text.replace("\n", " ")
+	# Escape goes back from here, rather than standing up.
+	_stand_up.text = "Stand up"
 	_description.text = DESCRIPTIONS[app.name]
 	var research := app.name == &"Research" and game != null
 	var bills := app.name == &"Bills"
 	var messages := app.name == &"Messages"
-	var buying := app.name == &"Buy" and game != null
+	var mart := app.name == &"Mart" and game != null
+	var trading := app.name == &"Market" and game != null
 	var ordering := app.name == &"Orders" and game != null
-	var selling := app.name == &"Sell" and game != null
+	var emptying := app.name == &"Bin"
 	_body.visible = not research
 	_report.visible = research
-	$Desktop/Frame/Workspace/Lines/App/Body/Placeholder.visible = \
-			not (bills or messages or research or buying or ordering or selling)
-	_description.visible = not (ordering or selling)
-	_sellers.visible = buying
-	if selling:
-		if not _sales:
-			_sales = SalePanel.new()
-			_sales.game = game
-			_body.add_child(_sales)
-		else:
-			_sales.refresh()
+	_body.get_node("Placeholder").visible = \
+			not (bills or messages or research or mart or trading or ordering or emptying)
+	_description.visible = not ordering
+	_mart_choices.visible = mart
 	if _sales:
-		_sales.visible = selling
+		_sales.hide()
 	if _store:
 		_store.hide()
 	if _market:
@@ -375,7 +557,10 @@ func _show_app(app: Button) -> void:
 	_home.hide()
 	_app.show()
 	_footer.text = "[Esc] Back to Home"
-	_focus()
+	if trading:
+		_show_market()
+	else:
+		_focus()
 
 
 func _market_report() -> String:
@@ -444,7 +629,7 @@ func _layout() -> void:
 		return
 	var top_left := _camera.unproject_position(_screen.global_transform * Vector3(-0.5, 0.5, 0.5))
 	var bottom_right := _camera.unproject_position(_screen.global_transform * Vector3(0.5, -0.5, 0.5))
-	var full := get_viewport().get_visible_rect().grow_individual(-MARGIN.x, -MARGIN.y, -MARGIN.x, -MARGIN.y)
+	var full := get_viewport().get_visible_rect()
 	_frame.size = full.size
 	_frame.position = top_left.lerp(full.position, _progress)
 	_frame.scale = (bottom_right - top_left).lerp(full.size, _progress) / full.size

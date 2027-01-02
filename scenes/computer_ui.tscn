@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/interaction/computer_ui.gd" id="1_ui"]
 [ext_resource type="Theme" path="res://scenes/holo_desktop_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scripts/interaction/cardos_logo.gd" id="3_logo"]
 
 [node name="ComputerUI" type="CanvasLayer"]
 script = ExtResource("1_ui")
@@ -33,140 +34,207 @@ theme_type_variation = &"Frame"
 layout_mode = 2
 theme_type_variation = &"Workspace"
 
+[node name="Wallpaper" type="TextureRect" parent="Desktop/Frame/Workspace"]
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
+
 [node name="Lines" type="VBoxContainer" parent="Desktop/Frame/Workspace"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 0
 
-[node name="Header" type="HBoxContainer" parent="Desktop/Frame/Workspace/Lines"]
-layout_mode = 2
-theme_override_constants/separation = 24
-
-[node name="Title" type="Label" parent="Desktop/Frame/Workspace/Lines/Header"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"Heading"
-text = "Card - S - Mart Terminal"
-
-[node name="Funds" type="Label" parent="Desktop/Frame/Workspace/Lines/Header"]
-layout_mode = 2
-theme_type_variation = &"Heading"
-
-[node name="StandUp" type="Button" parent="Desktop/Frame/Workspace/Lines/Header"]
-layout_mode = 2
-text = "Stand up"
-
-[node name="Divider" type="ColorRect" parent="Desktop/Frame/Workspace/Lines"]
-custom_minimum_size = Vector2(0, 1)
-layout_mode = 2
-color = Color(0.447, 0.314, 0.431, 1)
-
-[node name="Home" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines"]
+[node name="Home" type="Control" parent="Desktop/Frame/Workspace/Lines"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 14
 
-[node name="Prompt" type="Label" parent="Desktop/Frame/Workspace/Lines/Home"]
-layout_mode = 2
-theme_type_variation = &"Muted"
-text = "Choose an app."
+[node name="Apps" type="Control" parent="Desktop/Frame/Workspace/Lines/Home"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="Apps" type="GridContainer" parent="Desktop/Frame/Workspace/Lines/Home"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 16
-columns = 2
+[node name="Mart" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 3.0
+offset_right = 158.0
+offset_bottom = 114.0
+theme_type_variation = &"DesktopIcon"
+text = "Card - S - Mart\n(Buy/Sell)"
 
-[node name="Buy" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_type_variation = &"AppButton"
-text = "Buy"
-
-[node name="Sell" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_type_variation = &"AppButton"
-text = "Sell"
+[node name="Market" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 118.0
+offset_right = 158.0
+offset_bottom = 229.0
+theme_type_variation = &"DesktopIcon"
+text = "Market\n(Buy/Sell)"
 
 [node name="Messages" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_type_variation = &"AppButton"
+layout_mode = 0
+offset_left = 10.0
+offset_top = 233.0
+offset_right = 158.0
+offset_bottom = 326.0
+theme_type_variation = &"DesktopIcon"
 text = "Messages"
 
 [node name="Bills" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_type_variation = &"AppButton"
+layout_mode = 0
+offset_left = 10.0
+offset_top = 330.0
+offset_right = 158.0
+offset_bottom = 423.0
+theme_type_variation = &"DesktopIcon"
 text = "Bills"
 
 [node name="Research" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_type_variation = &"AppButton"
-text = "Market research"
+layout_mode = 0
+offset_left = 10.0
+offset_top = 427.0
+offset_right = 158.0
+offset_bottom = 538.0
+theme_type_variation = &"DesktopIcon"
+text = "Market\nresearch"
 
 [node name="Orders" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_type_variation = &"AppButton"
-text = "Orders and Trades"
+layout_mode = 0
+offset_left = 10.0
+offset_top = 542.0
+offset_right = 158.0
+offset_bottom = 653.0
+theme_type_variation = &"DesktopIcon"
+text = "Orders and\nTrades"
 
-[node name="App" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines"]
+[node name="Bin" type="Button" parent="Desktop/Frame/Workspace/Lines/Home/Apps"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -158.0
+offset_top = -106.0
+offset_right = -10.0
+offset_bottom = -6.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"DesktopIcon"
+text = "Garbage bin"
+
+[node name="App" type="PanelContainer" parent="Desktop/Frame/Workspace/Lines"]
 visible = false
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 14
+theme_type_variation = &"CardWindow"
 
-[node name="Bar" type="HBoxContainer" parent="Desktop/Frame/Workspace/Lines/App"]
+[node name="Lines" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines/App"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 12
 
-[node name="Back" type="Button" parent="Desktop/Frame/Workspace/Lines/App/Bar"]
+[node name="Bar" type="HBoxContainer" parent="Desktop/Frame/Workspace/Lines/App/Lines"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Back" type="Button" parent="Desktop/Frame/Workspace/Lines/App/Lines/Bar"]
 layout_mode = 2
 text = "< Home"
 
-[node name="Heading" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Bar"]
+[node name="Heading" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Lines/Bar"]
 layout_mode = 2
-theme_type_variation = &"Heading"
+size_flags_horizontal = 3
+theme_type_variation = &"TitleBar"
+vertical_alignment = 1
 
-[node name="Body" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines/App"]
+[node name="Body" type="VBoxContainer" parent="Desktop/Frame/Workspace/Lines/App/Lines"]
 layout_mode = 2
 size_flags_vertical = 3
 alignment = 1
 
-[node name="Description" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Body"]
+[node name="Description" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Lines/Body"]
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="Placeholder" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Body"]
+[node name="Placeholder" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Lines/Body"]
 layout_mode = 2
 theme_type_variation = &"Notice"
 text = "Placeholder - not available yet."
 horizontal_alignment = 1
 
-[node name="Report" type="ScrollContainer" parent="Desktop/Frame/Workspace/Lines/App"]
+[node name="Report" type="ScrollContainer" parent="Desktop/Frame/Workspace/Lines/App/Lines"]
 visible = false
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Text" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Report"]
+[node name="Text" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Lines/Report"]
 layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 
-[node name="Footer" type="Label" parent="Desktop/Frame/Workspace/Lines"]
+[node name="Footer" type="Label" parent="Desktop/Frame/Workspace/Lines/App/Lines"]
 layout_mode = 2
 theme_type_variation = &"Muted"
 horizontal_alignment = 2
+
+[node name="Taskbar" type="PanelContainer" parent="Desktop/Frame/Workspace/Lines"]
+layout_mode = 2
+theme_type_variation = &"Taskbar"
+
+[node name="Items" type="HBoxContainer" parent="Desktop/Frame/Workspace/Lines/Taskbar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Start" type="Button" parent="Desktop/Frame/Workspace/Lines/Taskbar/Items"]
+custom_minimum_size = Vector2(124, 36)
+layout_mode = 2
+text = "CardOS"
+alignment = 2
+
+[node name="Logo" type="Control" parent="Desktop/Frame/Workspace/Lines/Taskbar/Items/Start"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 4.0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 2
+script = ExtResource("3_logo")
+
+[node name="Spacer" type="Control" parent="Desktop/Frame/Workspace/Lines/Taskbar/Items"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Tray" type="PanelContainer" parent="Desktop/Frame/Workspace/Lines/Taskbar/Items"]
+layout_mode = 2
+theme_type_variation = &"Tray"
+
+[node name="Row" type="HBoxContainer" parent="Desktop/Frame/Workspace/Lines/Taskbar/Items/Tray"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Mail" type="Button" parent="Desktop/Frame/Workspace/Lines/Taskbar/Items/Tray/Row"]
+layout_mode = 2
+tooltip_text = "Messages"
+theme_type_variation = &"TrayIcon"
+
+[node name="Funds" type="Label" parent="Desktop/Frame/Workspace/Lines/Taskbar/Items/Tray/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.851, 0.604, 0.271, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="Date" type="Label" parent="Desktop/Frame/Workspace/Lines/Taskbar/Items/Tray/Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="StandUp" type="Button" parent="Desktop/Frame/Workspace/Lines/Taskbar/Items"]
+layout_mode = 2
+text = "Stand up [Esc]"
 
 [node name="Blocker" type="Control" parent="Desktop"]
 layout_mode = 1

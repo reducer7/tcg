@@ -1040,7 +1040,7 @@ func _check_computer(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 	var camera: Camera3D = player.get_node("Camera3D")
 	var lines := "Desktop/Frame/Workspace/Lines/"
 	var home: Control = computer.get_node(lines + "Home")
-	var heading: Label = computer.get_node(lines + "App/Bar/Heading")
+	var heading: Label = computer.get_node(lines + "App/Lines/Bar/Heading")
 
 	await _aim(player, Vector3(-0.3, 0.875, 1.1), Vector3(0.45, 1.05, 0.2))
 	var walking_view := camera.global_transform
@@ -1049,21 +1049,21 @@ func _check_computer(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 		await _wait_for_camera()
 		for app: Button in computer.get_node(lines + "Home/Apps").get_children():
 			await _click(app)
-			if home.visible or heading.text != app.text:
+			if home.visible or heading.text != app.text.replace("\n", " "):
 				_fail("Did not open " + app.text)
 				return false
 			if round % 2 == 0:
 				await _tap(KEY_ESCAPE)
 			else:
-				await _click(computer.get_node(lines + "App/Bar/Back"))
+				await _click(computer.get_node(lines + "App/Lines/Bar/Back"))
 			await process_frame
 			if not home.visible or manager.state != InteractionManager.State.SEATED:
 				_fail("Did not return home from " + app.text)
 				return false
 		# Standing up from inside an app must start at home next time.
 		if round % 2 == 0:
-			await _click(computer.get_node(lines + "Home/Apps/Sell"))
-			await _click(computer.get_node(lines + "Header/StandUp"))
+			await _click(computer.get_node(lines + "Home/Apps/Market"))
+			await _click(computer.get_node(lines + "Taskbar/Items/StandUp"))
 		else:
 			await _tap(KEY_ESCAPE)
 		await _wait_for_camera()
@@ -1077,10 +1077,43 @@ func _check_computer(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 	# Buying takes the money and orders the pack; Back leaves the shop a step at a time.
 	await _tap(KEY_E)
 	await _wait_for_camera()
-	await _click(computer.get_node(lines + "Home/Apps/Buy"))
-	await _click(computer.get_node(lines + "App/Body").find_child("Mart", true, false))
+
+	# Escape shuts the Start menu without standing up, and it opens apps from apps.
+	var start: Button = computer.get_node(lines + "Taskbar/Items/Start")
+	var menu: Control = computer.get_node("Desktop/Frame/Workspace/Overlay")
+	await _click(start)
+	if not menu.visible:
+		_fail("Did not open the Start menu")
+		return false
+	await _tap(KEY_ESCAPE)
+	if menu.visible or manager.state != InteractionManager.State.SEATED:
+		_fail("Escape did not only close the Start menu")
+		return false
+	await _click(computer.get_node(lines + "Home/Apps/Bills"))
+	await _click(start)
 	await process_frame
-	var store: PackStore = computer.get_node(lines + "App/Body/PackStore")
+	await _click(menu.get_node("StartMenu/Columns/Items/Orders"))
+	if menu.visible or heading.text != "Orders and Trades":
+		_fail("The Start menu did not open an app")
+		return false
+	await _tap(KEY_ESCAPE)
+
+	await _click(computer.get_node(lines + "Home/Apps/Mart"))
+	var choices: Control = computer.get_node(lines + "App/Lines/Body/MartChoices")
+	await _click(choices.get_node("Sell"))
+	await process_frame
+	var sales_panel: SalePanel = computer.get_node(lines + "App/Lines/Body").find_children(
+			"*", "", false, false).filter(func(node: Node) -> bool: return node is SalePanel)[0]
+	if not sales_panel.visible or choices.visible:
+		_fail("Did not open selling to Card - S - Mart")
+		return false
+	await _tap(KEY_ESCAPE)
+	if sales_panel.visible or not choices.visible:
+		_fail("Did not return from selling to the Card - S - Mart choice")
+		return false
+	await _click(choices.get_node("Buy"))
+	await process_frame
+	var store: PackStore = computer.get_node(lines + "App/Lines/Body/PackStore")
 	var funds: int = computer.wallet.cash
 	var ordered: int = computer.game.delivery.packs_on_order.size()
 	var universe := computer.game.universe
@@ -1094,14 +1127,14 @@ func _check_computer(bedroom: Node3D, player: CharacterBody3D, manager: Interact
 		return false
 	await _tap(KEY_ESCAPE)
 	if store.visible or home.visible:
-		_fail("Did not return to the choice of sellers")
+		_fail("Did not return to the Card - S - Mart choice")
 		return false
 	await _tap(KEY_ESCAPE)
 
 	# The order can be cancelled the same day, for the money and the cards back.
 	await _click(computer.get_node(lines + "Home/Apps/Orders"))
 	await process_frame
-	var panel: OrdersPanel = computer.get_node(lines + "App/Body/OrdersPanel")
+	var panel: OrdersPanel = computer.get_node(lines + "App/Lines/Body/OrdersPanel")
 	await _click(panel.find_child("Cancel", true, false))
 	if computer.wallet.cash != funds or computer.game.delivery.packs_on_order.size() != ordered \
 			or universe.state.count(CardUniverse.State.UNOPENED) != sealed \

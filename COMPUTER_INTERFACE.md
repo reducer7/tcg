@@ -1,5 +1,10 @@
 # Holo Dread: Monitor Interface
 
+> **Superseded look:** the terminal is now **CardOS**, a full-screen 1990s-style
+> desktop in the plum palette. It replaces the visual direction below (teal and
+> cyan holographic panel, bedroom visible around the edges, original font). The
+> interaction, input and transition rules still apply.
+
 ## Purpose
 
 The bedroom PC is the gateway to the main trading gameplay. The player approaches the physical monitor, presses **E**, sits down, and enters an expanded, holographic-style desktop that fills most of the screen. The workspace should feel anchored to the monitor, not like an unrelated full-screen menu.

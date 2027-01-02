@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CardOS screen saver mock-up</title>
+<style>
+/* Flying cards, after the old flying toasters. Every colour is on docs/colour_swatches.svg.
+   Add #t=<seconds> to the address to freeze a moment. */
+@font-face { font-family: Script; src: url("../../assets/fonts/GreatVibes-Regular.ttf"); }
+* { margin: 0; padding: 0; }
+body { background: #09040E; }
+#screen { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #09040E; }
+.flyer { position: absolute; left: 0; top: 0; will-change: transform; }
+svg { display: block; overflow: visible; }
+</style>
+</head>
+<body>
+<div id="screen"></div>
+<script>
+const W = 1280, H = 720;
+const r = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+
+// The CardOS card, as on the desktop.
+const card = `<g style="shape-rendering:auto">
+	<rect x="2" y="2" width="96" height="136" rx="9" fill="#F5E6D3" stroke="#09040E" stroke-width="4"/>
+	<rect x="9" y="9" width="82" height="122" rx="4" fill="#572178" stroke="#4CDBE6" stroke-width="3"/>
+	<path d="M50 14 L61 52 L89 38 L69 68 L91 90 L61 86 L52 126 L42 87 L11 98 L32 70 L12 44 L40 54 Z" fill="#9E38D9"/>
+	<text x="47" y="96" text-anchor="middle" font-family="Script" font-size="84" fill="#F5E6D3" stroke="#14002A" stroke-width="6" paint-order="stroke">S</text>
+</g>`;
+
+// A blocky feathered wing reaching left from its root at (0, 0), in three poses.
+function wing(pose, top = "#F5E6D3", under = "#BAA3B8") {
+	const lift = [-7, 0, 6][pose];
+	let out = "";
+	for (let i = 0; i < 8; i++) {
+		const x = -(i + 1) * 10;
+		const y = Math.round(lift * i * 0.9);
+		const length = 44 - Math.abs(i - 3) * 5;
+		out += r(x - 1, y - 9, 13, length + 4, "#09040E") + r(x, y - 8, 11, 12, top)
+			+ r(x + 1, y + 4, 9, length - 12, under);
+	}
+	return `<g style="shape-rendering:crispEdges">${out}</g>`;
+}
+
+const flyingCard = (pose) => `<svg width="200" height="140" viewBox="-90 0 240 168">
+	<g transform="translate(106 42) scale(-1 1)">${wing(pose, "#BAA3B8", "#72506E")}</g>
+	<g transform="translate(6 8) rotate(-9 50 70)">${card}</g>
+	<g transform="translate(20 66)">${wing(pose)}</g>
+</svg>`;
+
+// The toast: booster packs with crimped ends.
+const pack = (body, trim) => {
+	const teeth = (y) => Array.from({ length: 8 }, (_, i) => r(3 + i * 8, y, 5, 7, trim)).join("");
+	return `<svg width="62" height="96" viewBox="0 0 70 108">
+		${teeth(2)}${teeth(99)}
+		<rect x="3" y="8" width="64" height="92" fill="${body}" stroke="#09040E" stroke-width="3"/>
+		<rect x="10" y="14" width="7" height="80" fill="#F5E6D3" opacity="0.25"/>
+		<path d="M35 30 L42 48 L60 54 L42 60 L35 78 L28 60 L10 54 L28 48 Z" fill="${trim}"/>
+	</svg>`;
+};
+const packs = [["#572178", "#D99A45"], ["#2B0F3D", "#4CDBE6"], ["#85542E", "#F5E6D3"]];
+
+// [lane along the top-right edges, head start, speed in px/s, flap offset, pack or -1 for a card]
+const flock = [
+	[-60, 0.86, 95, 0, -1], [230, 0.70, 118, 1, -1], [520, 0.88, 88, 2, -1],
+	[800, 0.72, 104, 0, -1], [120, 0.38, 104, 2, -1], [420, 0.48, 95, 1, -1],
+	[690, 0.38, 125, 0, -1], [-200, 0.52, 110, 1, -1], [330, 0.17, 100, 0, -1],
+	[940, 0.55, 92, 2, -1], [750, 0.88, 95, 0, 0], [1124, 0.80, 95, 0, 1], [-108, 0.347, 95, 0, 2],
+];
+
+const screen = document.getElementById("screen");
+const flyers = flock.map(([lane, start, speed, flap, kind]) => {
+	const el = document.createElement("div");
+	el.className = "flyer";
+	screen.appendChild(el);
+	return { el, lane, start, speed, flap, kind, pose: -1 };
+});
+
+// Everything drifts down and to the left, then comes round again from the top right.
+const TRAVEL = 1500;
+function draw(t) {
+	for (const f of flyers) {
+		const d = (f.start * TRAVEL + f.speed * t) % TRAVEL;
+		const x = f.lane + 820 - d * 0.87;
+		const y = -180 + d * 0.5;
+		f.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+		const pose = f.kind < 0 ? [0, 1, 2, 1][(Math.floor(t * 8) + f.flap) % 4] : 0;
+		if (pose !== f.pose) {
+			f.pose = pose;
+			f.el.innerHTML = f.kind < 0 ? flyingCard(pose) : pack(...packs[f.kind]);
+		}
+	}
+}
+
+const frozen = location.hash.match(/^#t=([\d.]+)/);
+if (frozen) {
+	draw(Number(frozen[1]));
+} else {
+	const began = performance.now();
+	(function tick(now) {
+		draw(Math.max(0, now - began) / 1000);
+		requestAnimationFrame(tick);
+	})(began);
+}
+</script>
+</body>
+</html>

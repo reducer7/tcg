@@ -39,6 +39,9 @@
 - **Allerta Stencil** font, by Matt McInerney: the stencilled signs in the
   hallway. [Source](https://fonts.google.com/specimen/Allerta+Stencil);
   SIL Open Font License 1.1, in `assets/fonts/AllertaStencil-OFL.txt`.
+- **DotGothic16** font, by The DotGothic16 Project Authors: the CardOS pixel
+  lettering on the computer. [Source](https://fonts.google.com/specimen/DotGothic16);
+  SIL Open Font License 1.1, in `assets/fonts/DotGothic16-OFL.txt`.
 
 The remaining exterior site geometry is made for this project.
 

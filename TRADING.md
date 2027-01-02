@@ -1,6 +1,6 @@
 # Open market
 
-Buy → **Open market** on the computer. The other collectors and you offer cards
+**Market (Buy/Sell)** on the computer. The other collectors and you offer cards
 for sale and bid for cards. Nothing changes hands until overnight.
 
 ## What you can do
@@ -18,8 +18,24 @@ counter offer, which lasts for that day only. Completed deals are listed under
 Orders → Trades. Research shows recent sales and the cards the market has seen
 each NPC get.
 
-Cards you sell here fetch what someone will pay. Card - S - Mart (the Sell app)
+Cards you sell here fetch what someone will pay. Card - S - Mart (its Sell screen)
 still buys anything at floor value.
+
+## Price charts
+
+**Chart** on any open market row opens that card and finish's prices by day; on
+**Make a bid** it charts whichever card is picked. **Close chart** or Escape goes
+back.
+
+* **Price line** - the last open market sale, or the floor until there has been
+  one. Bids and offers never move it, and neither do sales to Card - S - Mart.
+* **Floor** - always drawn as a dashed ghost line.
+* **Markers** - a dot for each sale, and a triangle on the day each bid
+  (pointing up) or offer (pointing down) was made, counter offers included. They
+  stay after the bid or offer has gone. One far above the rest is pinned to the
+  top of the chart.
+
+Sales from older saves are charted, but their past bids and offers were not kept.
 
 ## Prices
 
